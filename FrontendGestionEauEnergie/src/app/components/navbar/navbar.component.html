@@ -1,0 +1,32 @@
+<mat-toolbar color="primary" class="navbar">
+  <div class="navbar-container">
+    <div class="navbar-left">
+      <mat-icon class="logo-icon">water_drop</mat-icon>
+      <span class="app-title">{{ title }}</span>
+    </div>
+    <div class="navbar-right">
+
+      <a mat-icon-button [routerLink]="['/alertes']" matTooltip="Alertes de surconsommation">
+        <mat-icon>notification_important</mat-icon>
+      </a>
+      
+      <button mat-icon-button matTooltip="Paramètres">
+        <mat-icon>settings</mat-icon>
+      </button>
+      
+      <button mat-icon-button [matMenuTriggerFor]="userMenu" matTooltip="Profil">
+        <mat-icon>account_circle</mat-icon>
+      </button>
+      <mat-menu #userMenu="matMenu">
+        <button mat-menu-item>
+          <mat-icon>person</mat-icon>
+          <span>Mon Profil</span>
+        </button>
+        <button mat-menu-item>
+          <mat-icon>logout</mat-icon>
+          <span>Déconnexion</span>
+        </button>
+      </mat-menu>
+    </div>
+  </div>
+</mat-toolbar>

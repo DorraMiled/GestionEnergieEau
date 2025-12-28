@@ -1,0 +1,4 @@
+spring.application.name=mseau
+server.port=8026
+spring.config.import=configserver:http://localhost:8099
+

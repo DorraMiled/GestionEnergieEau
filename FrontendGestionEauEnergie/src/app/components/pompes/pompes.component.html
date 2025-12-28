@@ -1,0 +1,130 @@
+<div class="pompes-container">
+  <div class="header">
+    <h1 class="page-title">
+      <mat-icon>settings_input_component</mat-icon>
+      Gestion des Pompes
+    </h1>
+    <button mat-raised-button color="primary" (click)="toggleForm()">
+      <mat-icon>{{ showForm ? 'close' : 'add' }}</mat-icon>
+      {{ showForm ? 'Annuler' : 'Nouvelle Pompe' }}
+    </button>
+  </div>
+
+  <mat-card *ngIf="showForm" class="form-card">
+    <mat-card-header>
+      <mat-card-title>{{ editMode ? 'Modifier' : 'Ajouter' }} une pompe</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="pompeForm" (ngSubmit)="onSubmit()" class="pompe-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Référence</mat-label>
+          <input matInput formControlName="reference" placeholder="Ex: PMP-001">
+          <mat-icon matPrefix>label</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Puissance (kW)</mat-label>
+          <input matInput type="number" formControlName="puissance">
+          <mat-icon matPrefix>power</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Statut</mat-label>
+          <mat-select formControlName="statut">
+            <mat-option value="ACTIF">Actif</mat-option>
+            <mat-option value="INACTIF">Inactif</mat-option>
+            <mat-option value="EN_MAINTENANCE">En maintenance</mat-option>
+          </mat-select>
+          <mat-icon matPrefix>info</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Date de mise en service</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="dateMiseEnService">
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" type="submit" [disabled]="!pompeForm.valid">
+          <mat-icon>save</mat-icon>
+          {{ editMode ? 'Mettre à jour' : 'Enregistrer' }}
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="table-card">
+    <mat-card-header>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Rechercher</mat-label>
+        <input matInput (keyup)="applyFilter($event)" placeholder="Rechercher...">
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div *ngIf="loading" class="loading-container">
+        <mat-spinner></mat-spinner>
+      </div>
+
+      <div *ngIf="!loading" class="table-container">
+        <table mat-table [dataSource]="dataSource" matSort class="pompes-table">
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
+            <td mat-cell *matCellDef="let pompe">{{ pompe.id }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="reference">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Référence</th>
+            <td mat-cell *matCellDef="let pompe">
+              <mat-chip color="primary">{{ pompe.reference }}</mat-chip>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="puissance">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Puissance (kW)</th>
+            <td mat-cell *matCellDef="let pompe">
+              <span class="puissance-value">{{ pompe.puissance }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="statut">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Statut</th>
+            <td mat-cell *matCellDef="let pompe">
+              <mat-chip [color]="getStatutColor(pompe.statut)">
+                {{ pompe.statut }}
+              </mat-chip>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="dateMiseEnService">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Date de mise en service</th>
+            <td mat-cell *matCellDef="let pompe">
+              {{ pompe.dateMiseEnService | date:'dd/MM/yyyy' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let pompe">
+              <button mat-icon-button color="accent" (click)="editPompe(pompe)" matTooltip="Modifier">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="deletePompe(pompe.id)" matTooltip="Supprimer">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+
+        <mat-paginator 
+          [pageSizeOptions]="[5, 10, 25, 100]" 
+          showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

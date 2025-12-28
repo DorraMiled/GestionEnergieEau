@@ -1,0 +1,21 @@
+<div *ngIf="loading">Chargement des alertes...</div>
+<div *ngIf="error">{{ error }}</div>
+<table *ngIf="!loading && !error && alertes.length > 0" class="mat-elevation-z8">
+  <thead>
+    <tr>
+      <th>Pompé</th>
+      <th>Énergie utilisée (kWh)</th>
+      <th>Date alerte</th>
+      <th>Message</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let alerte of alertes">
+      <td>{{ alerte.pompeId }}</td>
+      <td>{{ alerte.energieUtilisee }}</td>
+      <td>{{ alerte.dateAlerte | date:'short' }}</td>
+      <td>{{ alerte.message }}</td>
+    </tr>
+  </tbody>
+</table>
+<div *ngIf="!loading && !error && alertes.length === 0">Aucune alerte.</div>

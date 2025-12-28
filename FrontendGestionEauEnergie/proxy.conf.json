@@ -1,0 +1,14 @@
+{
+  "/water/*": {
+    "target": "http://localhost:8028",
+    "secure": false,
+    "logLevel": "debug",
+    "changeOrigin": true
+  },
+  "/energy/*": {
+    "target": "http://localhost:8028",
+    "secure": false,
+    "logLevel": "debug",
+    "changeOrigin": true
+  }
+}

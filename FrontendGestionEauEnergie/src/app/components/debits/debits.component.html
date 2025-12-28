@@ -1,0 +1,134 @@
+<div class="debits-container">
+  <div class="header">
+    <h1 class="page-title">
+      <mat-icon>speed</mat-icon>
+      Mesures de Débit
+    </h1>
+    <button mat-raised-button color="primary" (click)="toggleForm()">
+      <mat-icon>{{ showForm ? 'close' : 'add' }}</mat-icon>
+      {{ showForm ? 'Annuler' : 'Nouvelle Mesure' }}
+    </button>
+  </div>
+
+  <mat-card *ngIf="showForm" class="form-card">
+    <mat-card-header>
+      <mat-card-title>Ajouter une mesure de débit</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="debitForm" (ngSubmit)="onSubmit()" class="debit-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Débit</mat-label>
+          <input matInput type="number" formControlName="debit">
+          <mat-icon matPrefix>speed</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Unité</mat-label>
+          <mat-select formControlName="unite">
+            <mat-option value="m³/h">m³/h</mat-option>
+            <mat-option value="L/min">L/min</mat-option>
+            <mat-option value="L/s">L/s</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Pompe</mat-label>
+          <mat-select formControlName="pompeId">
+            <mat-option *ngFor="let pompe of pompes" [value]="pompe.id">
+              {{ pompe.reference }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matPrefix>settings_input_component</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Date de mesure</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="dateMesure">
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" type="submit" [disabled]="!debitForm.valid">
+          <mat-icon>save</mat-icon>
+          Enregistrer
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="table-card">
+    <mat-card-header>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Rechercher</mat-label>
+        <input matInput (keyup)="applyFilter($event)" placeholder="Rechercher...">
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div *ngIf="loading" class="loading-container">
+        <mat-spinner></mat-spinner>
+      </div>
+
+      <div *ngIf="!loading" class="table-container">
+        <table mat-table [dataSource]="dataSource" matSort class="debits-table">
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
+            <td mat-cell *matCellDef="let debit">{{ debit.id }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="debit">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Débit</th>
+            <td mat-cell *matCellDef="let debit">
+              <span class="debit-value">{{ debit.debit | number:'1.2-2' }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="unite">
+            <th mat-header-cell *matHeaderCellDef>Unité</th>
+            <td mat-cell *matCellDef="let debit">
+              <mat-chip>{{ debit.unite }}</mat-chip>
+            </td>
+          </ng-container>
+
+
+          <ng-container matColumnDef="pompeId">
+            <th mat-header-cell *matHeaderCellDef>Pompé ID</th>
+            <td mat-cell *matCellDef="let debit">
+              <mat-icon inline color="primary">settings_input_component</mat-icon>
+              {{ debit.pompeId }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="dateMesure">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Date de mesure</th>
+            <td mat-cell *matCellDef="let debit">
+              {{ debit.dateMesure | date:'dd/MM/yyyy HH:mm' }}
+            </td>
+          </ng-container>
+
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let debit">
+              <button mat-icon-button color="primary" (click)="onEdit(debit)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="onDelete(debit.id)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+
+        <mat-paginator 
+          [pageSizeOptions]="[5, 10, 25, 100]" 
+          showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

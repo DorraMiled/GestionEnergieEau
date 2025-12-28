@@ -1,0 +1,143 @@
+<div class="consommations-container">
+  <div class="header">
+    <h1 class="page-title">
+      <mat-icon>bolt</mat-icon>
+      Consommations Électriques
+    </h1>
+    <button mat-raised-button color="primary" (click)="toggleForm()">
+      <mat-icon>{{ showForm ? 'close' : 'add' }}</mat-icon>
+      {{ showForm ? 'Annuler' : 'Nouvelle Consommation' }}
+    </button>
+  </div>
+
+  <mat-card class="stats-card">
+    <mat-card-content>
+      <div class="energy-stat">
+        <mat-icon class="energy-icon">bolt</mat-icon>
+        <div class="energy-details">
+          <h2 class="energy-value">{{ totalEnergie | number:'1.2-2' }} kWh</h2>
+          <p class="energy-label">Énergie totale consommée</p>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card *ngIf="showForm" class="form-card">
+    <mat-card-header>
+      <mat-card-title>Enregistrer une consommation</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="consommationForm" (ngSubmit)="onSubmit()" class="consommation-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Énergie utilisée (kWh)</mat-label>
+          <input matInput type="number" formControlName="energieUtilisee">
+          <mat-icon matPrefix>bolt</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Durée (minutes)</mat-label>
+          <input matInput type="number" formControlName="duree">
+          <mat-icon matPrefix>schedule</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Pompe</mat-label>
+          <mat-select formControlName="pompe">
+            <mat-option *ngFor="let pompe of pompes" [value]="pompe">
+              {{ pompe.reference }} - {{ pompe.puissance }}kW
+            </mat-option>
+          </mat-select>
+          <mat-icon matPrefix>settings_input_component</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Date de mesure</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="dateMesure">
+          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" type="submit" [disabled]="!consommationForm.valid">
+          <mat-icon>save</mat-icon>
+          Enregistrer
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="table-card">
+    <mat-card-header>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Rechercher</mat-label>
+        <input matInput (keyup)="applyFilter($event)" placeholder="Rechercher...">
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div *ngIf="loading" class="loading-container">
+        <mat-spinner></mat-spinner>
+      </div>
+
+      <div *ngIf="!loading" class="table-container">
+        <table mat-table [dataSource]="dataSource" matSort class="consommations-table">
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
+            <td mat-cell *matCellDef="let conso">{{ conso.id }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="energieUtilisee">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Énergie (kWh)</th>
+            <td mat-cell *matCellDef="let conso">
+              <span class="energie-value">{{ conso.energieUtilisee | number:'1.2-2' }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="duree">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Durée (min)</th>
+            <td mat-cell *matCellDef="let conso">
+              <mat-chip>{{ conso.duree }} min</mat-chip>
+            </td>
+          </ng-container>
+
+
+          <ng-container matColumnDef="pompeRef">
+            <th mat-header-cell *matHeaderCellDef>Pompe</th>
+            <td mat-cell *matCellDef="let conso">
+              <mat-icon inline color="primary">settings_input_component</mat-icon>
+              {{ conso.pompe?.reference || 'N/A' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="dateMesure">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
+            <td mat-cell *matCellDef="let conso">
+              {{ conso.dateMesure | date:'dd/MM/yyyy HH:mm' }}
+            </td>
+          </ng-container>
+
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let conso">
+              <button mat-icon-button color="primary" (click)="onEdit(conso)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" (click)="onDelete(conso.id)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+
+        <mat-paginator 
+          [pageSizeOptions]="[5, 10, 25, 100]" 
+          showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

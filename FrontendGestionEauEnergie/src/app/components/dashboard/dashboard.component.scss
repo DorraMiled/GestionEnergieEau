@@ -1,0 +1,107 @@
+.dashboard-container {
+  padding: 24px;
+}
+
+.page-title {
+  font-size: 28px;
+  font-weight: 500;
+  margin-bottom: 24px;
+  color: #333;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+  }
+
+  mat-card-content {
+    display: flex;
+    align-items: center;
+    padding: 24px;
+    gap: 20px;
+  }
+}
+
+.stat-icon {
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.stat-details {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 36px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #666;
+  margin: 8px 0 0;
+}
+
+.water-card {
+  .stat-icon mat-icon { color: #0288d1; }
+  .stat-value { color: #0288d1; }
+}
+
+.pump-card {
+  .stat-icon mat-icon { color: #43a047; }
+  .stat-value { color: #43a047; }
+}
+
+.flow-card {
+  .stat-icon mat-icon { color: #00acc1; }
+  .stat-value { color: #00acc1; }
+}
+
+.energy-card {
+  .stat-icon mat-icon { color: #ffa726; }
+  .stat-value { color: #ffa726; }
+}
+
+.info-section {
+  margin-top: 24px;
+}
+
+.info-card {
+  mat-card-header {
+    margin-bottom: 16px;
+    
+    mat-card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+    }
+  }
+
+  mat-card-content p {
+    margin: 8px 0;
+    line-height: 1.6;
+  }
+}
