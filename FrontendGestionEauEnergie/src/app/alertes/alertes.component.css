@@ -1,17 +1,58 @@
-.alertes-table {
+
+.alertes-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 24px auto;
+  max-width: 900px;
+}
+
+.alertes-loading, .alertes-error, .alertes-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 32px 0;
+  font-size: 1.2em;
+}
+
+.alertes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
   width: 100%;
-  margin-top: 16px;
 }
 
-th, td {
-  padding: 8px 12px;
-  text-align: left;
+.alerte-card {
+  min-width: 320px;
+  max-width: 380px;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0, 120, 255, 0.08);
+  border-left: 6px solid #1976d2;
+  transition: box-shadow 0.2s, border-color 0.2s;
 }
-
-th {
-  background: #e3f2fd;
+.alerte-card:hover {
+  box-shadow: 0 4px 24px rgba(0, 120, 255, 0.18);
+  border-color: #00bcd4;
 }
-
-tr:nth-child(even) {
-  background: #f5f5f5;
+.alerte-critique {
+  border-left-color: #d32f2f !important;
+}
+.alerte-warning {
+  border-left-color: #ffa000 !important;
+}
+.alerte-message {
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: #1976d2;
+}
+.alerte-energie {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.1em;
+  color: #388e3c;
+}
+.mat-card-header .mat-icon {
+  font-size: 32px;
 }

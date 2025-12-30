@@ -1,4 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { ErrorDialogComponent } from './error-dialog.component';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DebitMesure } from '../../models/debit-mesure.model';
 import { Pompe } from '../../models/pompe.model';
@@ -16,7 +18,7 @@ import { MatSort } from '@angular/material/sort';
   styleUrls: ['./debits.component.css'],
     standalone: true,
 
-  imports: [CommonModule, MaterialModule, ReactiveFormsModule],
+  imports: [CommonModule, MaterialModule, ReactiveFormsModule, ErrorDialogComponent],
 })
 export class DebitsComponent implements OnInit {
   debits: DebitMesure[] = [];
@@ -35,7 +37,8 @@ export class DebitsComponent implements OnInit {
   constructor(
     private debitService: DebitMesureService,
     private pompeService: PompeService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private dialog: MatDialog
   ) {
     this.debitForm = this.fb.group({
       debit: [null, [Validators.required, Validators.min(0)]],
@@ -92,14 +95,30 @@ export class DebitsComponent implements OnInit {
           this.toggleForm();
           this.editMode = false;
           this.editingId = null;
+        }, err => {
+          this.openErrorDialog(err?.error?.message || 'Erreur lors de la modification de la mesure.');
         });
       } else {
         this.debitService.create(debit).subscribe(() => {
           this.loadDebits();
           this.toggleForm();
+        }, err => {
+          let msg = err?.error?.message || 'Erreur lors de la création de la mesure.';
+          if (msg.toLowerCase().includes('inactive') || msg.toLowerCase().includes('maintenance')) {
+            msg = "Impossible d'enregistrer la mesure : la pompe est inactive ou en maintenance.";
+          }
+          this.openErrorDialog(msg);
         });
       }
     }
+  }
+
+  openErrorDialog(message: string) {
+    this.dialog.open(ErrorDialogComponent, {
+      data: { message },
+      width: '350px',
+      panelClass: 'error-dialog-panel'
+    });
   }
 
   onEdit(debit: DebitMesure) {

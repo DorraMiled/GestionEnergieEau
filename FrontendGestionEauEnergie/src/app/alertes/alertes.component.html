@@ -1,21 +1,32 @@
-<div *ngIf="loading">Chargement des alertes...</div>
-<div *ngIf="error">{{ error }}</div>
-<table *ngIf="!loading && !error && alertes.length > 0" class="mat-elevation-z8">
-  <thead>
-    <tr>
-      <th>Pompé</th>
-      <th>Énergie utilisée (kWh)</th>
-      <th>Date alerte</th>
-      <th>Message</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr *ngFor="let alerte of alertes">
-      <td>{{ alerte.pompeId }}</td>
-      <td>{{ alerte.energieUtilisee }}</td>
-      <td>{{ alerte.dateAlerte | date:'short' }}</td>
-      <td>{{ alerte.message }}</td>
-    </tr>
-  </tbody>
-</table>
-<div *ngIf="!loading && !error && alertes.length === 0">Aucune alerte.</div>
+<div class="alertes-container">
+  <div *ngIf="loading" class="alertes-loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <span>Chargement des alertes...</span>
+  </div>
+  <div *ngIf="error" class="alertes-error">
+    <mat-icon color="warn">error</mat-icon> {{ error }}
+  </div>
+  <div *ngIf="!loading && !error && alertes.length === 0" class="alertes-empty">
+    <mat-icon color="primary">check_circle</mat-icon> Aucune alerte.
+  </div>
+  <div *ngIf="!loading && !error && alertes.length > 0" class="alertes-list">
+    <mat-card *ngFor="let alerte of alertes" class="alerte-card" [ngClass]="{'alerte-critique': alerte.energieUtilisee > 200, 'alerte-warning': alerte.energieUtilisee > 120}">
+      <mat-card-header>
+        <mat-icon mat-card-avatar color="warn">warning</mat-icon>
+        <mat-card-title>
+          Pompe #{{ alerte.pompeId }}
+        </mat-card-title>
+        <mat-card-subtitle>
+          {{ alerte.dateAlerte | date:'short' }}
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="alerte-message">{{ alerte.message }}</div>
+        <div class="alerte-energie">
+          <mat-icon color="primary">bolt</mat-icon>
+          <span>{{ alerte.energieUtilisee }} kWh</span>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

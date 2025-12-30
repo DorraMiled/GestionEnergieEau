@@ -23,6 +23,9 @@ public class ConsommationServcie {
     @Autowired
     private RabbitTemplate rabbitTemplate;
 
+    @Autowired
+    private org.springframework.amqp.support.converter.Jackson2JsonMessageConverter messageConverter;
+
     private final Double THRESHOLD = 100.0;
 
     public ComsommationElectrique save(ComsommationElectrique m) {
@@ -78,5 +81,10 @@ public class ConsommationServcie {
 
     public void delete(int id) {
         consRepo.deleteById(id);
+    }
+
+    @javax.annotation.PostConstruct
+    public void init() {
+        rabbitTemplate.setMessageConverter(messageConverter);
     }
 }
