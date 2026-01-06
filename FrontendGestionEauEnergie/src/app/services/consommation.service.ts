@@ -7,7 +7,7 @@ import { ConsommationElectrique } from '../models/consommation-electrique.model'
   providedIn: 'root'
 })
 export class ConsommationService {
-  private apiUrl = 'http://localhost:8025/consommations/consommation';
+  private apiUrl = 'http://localhost:9095/energy/consommations/consommation';
 
   constructor(private http: HttpClient) { }
 

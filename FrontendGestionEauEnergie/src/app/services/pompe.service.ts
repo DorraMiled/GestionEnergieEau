@@ -7,7 +7,7 @@ import { Pompe } from '../models/pompe.model';
   providedIn: 'root'
 })
 export class PompeService {
-  private apiUrl = 'http://localhost:8025/pompes/pompe';
+  private apiUrl = 'http://localhost:9095/energy/pompes/pompe';
 
   constructor(private http: HttpClient) { }
 

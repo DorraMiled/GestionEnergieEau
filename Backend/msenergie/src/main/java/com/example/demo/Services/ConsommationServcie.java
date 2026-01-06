@@ -3,6 +3,7 @@ package com.example.demo.Services;
 import java.util.List;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -11,6 +12,8 @@ import com.example.demo.Entities.Pompe;
 import com.example.demo.Event.OverConsumptionEvent;
 import com.example.demo.Repositories.ComsommationRepository;
 import com.example.demo.Repositories.PompeRepository;
+
+import jakarta.annotation.PostConstruct;
 
 @Service
 public class ConsommationServcie {
@@ -22,9 +25,10 @@ public class ConsommationServcie {
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+    
 
     @Autowired
-    private org.springframework.amqp.support.converter.Jackson2JsonMessageConverter messageConverter;
+    private Jackson2JsonMessageConverter messageConverter;
 
     private final Double THRESHOLD = 100.0;
 
@@ -82,8 +86,7 @@ public class ConsommationServcie {
     public void delete(int id) {
         consRepo.deleteById(id);
     }
-
-    @javax.annotation.PostConstruct
+    @PostConstruct
     public void init() {
         rabbitTemplate.setMessageConverter(messageConverter);
     }

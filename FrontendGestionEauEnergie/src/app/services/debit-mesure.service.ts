@@ -7,7 +7,7 @@ import { DebitMesure } from '../models/debit-mesure.model';
   providedIn: 'root'
 })
 export class DebitMesureService {
-  private apiUrl = 'http://localhost:8026/debits/debit';
+  private apiUrl = 'http://localhost:9095/water/debits/debit';
 
   constructor(private http: HttpClient) { }
 

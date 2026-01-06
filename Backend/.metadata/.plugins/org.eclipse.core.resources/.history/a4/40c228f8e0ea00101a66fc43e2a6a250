@@ -1,0 +1,12 @@
+spring.application.name=configserver
+server.port=8099
+spring.cloud.config.server.git.uri=https://gitlab.com/dorramiled/configuration.git
+spring.cloud.config.server.git.username=token2
+spring.cloud.config.server.git.password=glpat-bI7yyyi1FReWahlXOfHtxm86MQp1OmpoODJ5Cw.01.1215z7367
+encrypt.key=kjsdgfbhgeireijbivugiblAEPOIKNLFKDHIUHZAEOIHNOJBFIUGIUBRQFKLIBVUDGIRZEKN.?GFODIJPRTELJBSDF
+#men Rasi LKey 
+
+
+eureka.client.registerWithEureka=true
+eureka.client.fetchRegistry=true
+eureka.client.service-url.defaultZone=http://localhost:8080/eureka

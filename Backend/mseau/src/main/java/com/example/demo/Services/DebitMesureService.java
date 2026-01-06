@@ -23,7 +23,7 @@ public class DebitMesureService {
         // Vérification synchrone via Feign
         Boolean ok = energieClient.isPompeDisponible(d.getPompeId());
         if (ok == null || !ok) {
-            throw new RuntimeException("Pompe non disponible");
+            throw new RuntimeException("Pompe non disponible (énergie insuffisante ou service injoignable)");
         }
         return debitRepo.save(d);
     }

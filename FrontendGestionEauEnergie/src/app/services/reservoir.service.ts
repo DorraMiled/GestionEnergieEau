@@ -7,7 +7,7 @@ import { Reservoir } from '../models/reservoir.model';
   providedIn: 'root'
 })
 export class ReservoirService {
-  private apiUrl = 'http://localhost:8026/reservoirs/reservoir';
+  private apiUrl = 'http://localhost:9095/water/reservoirs/reservoir';
 
   constructor(private http: HttpClient) { }
 
