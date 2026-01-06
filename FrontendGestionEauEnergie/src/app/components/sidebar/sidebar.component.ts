@@ -23,6 +23,6 @@ export class SidebarComponent {
     { icon: 'water', label: 'Réservoirs', route: '/reservoirs', color: '#0288d1' },
     { icon: 'speed', label: 'Débits', route: '/debits', color: '#00acc1' },
     { icon: 'settings_input_component', label: 'Pompes', route: '/pompes', color: '#43a047' },
-    { icon: 'bolt', label: 'Consommations', route: '/consommations', color: '#ffa726' }
+    { icon: 'bolt', label: 'Consommations', route: '/consommations', color: '#ffa726' },
   ];
 }

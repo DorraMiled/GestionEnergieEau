@@ -1,0 +1,105 @@
+package com.example.demo.Repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.demo.Entities.AlerteDebit;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.example.demo.Entities.AlerteDebit.NiveauSeverite;
+import com.example.demo.Entities.AlerteDebit.StatutAlerte;
+import com.example.demo.Entities.AlerteDebit.TypeAnomalie;
+
+/**
+ * Repository pour la gestion des alertes de débit
+ * Fournit les méthodes de persistance et de recherche pour AlerteDebit
+ */
+
+public interface AlerteDebitRepository extends JpaRepository<AlerteDebit, Integer> {
+	 /**
+     * Recherche toutes les alertes d'une pompe spécifique
+     * @param pompeId - ID de la pompe
+     * @return Liste des alertes de débit de la pompe
+     */
+    List<AlerteDebit> findByPompeId(Integer pompeId);
+    
+    /**
+     * Recherche les alertes par statut
+     * @param statut - Statut recherché (ACTIVE, SURVEILLEE, RESOLUE, etc.)
+     * @return Liste des alertes avec ce statut
+     */
+    List<AlerteDebit> findByStatut(StatutAlerte statut);
+    
+    /**
+     * Recherche les alertes actives d'une pompe
+     * @param pompeId - ID de la pompe
+     * @param statut - Statut (ACTIVE ou SURVEILLEE)
+     * @return Liste des alertes actives de la pompe
+     */
+    List<AlerteDebit> findByPompeIdAndStatut(Integer pompeId, StatutAlerte statut);
+    
+    /**
+     * Recherche les alertes par type d'anomalie
+     * @param typeAnomalie - Type d'anomalie (DEBIT_TROP_FAIBLE, DEBIT_TROP_ELEVE, etc.)
+     * @return Liste des alertes de ce type
+     */
+    List<AlerteDebit> findByTypeAnomalie(TypeAnomalie typeAnomalie);
+    
+    /**
+     * Recherche les alertes par niveau de sévérité
+     * @param severite - Niveau de sévérité (LEGER, MODERE, IMPORTANT, CRITIQUE)
+     * @return Liste des alertes avec cette sévérité
+     */
+    List<AlerteDebit> findBySeverite(NiveauSeverite severite);
+    
+    /**
+     * Recherche les alertes dans une période donnée
+     * @param debut - Date de début
+     * @param fin - Date de fin
+     * @return Liste des alertes dans cette période
+     */
+    @Query("SELECT a FROM AlerteDebit a WHERE a.dateAlerte BETWEEN :debut AND :fin")
+    List<AlerteDebit> findByPeriode(@Param("debut") LocalDateTime debut, @Param("fin") LocalDateTime fin);
+    
+    /**
+     * Recherche les alertes actives triées par sévérité décroissante
+     * Permet de prioriser les interventions
+     * @return Liste des alertes actives triées par sévérité
+     */
+    @Query("SELECT a FROM AlerteDebit a WHERE a.statut IN ('ACTIVE', 'SURVEILLEE') ORDER BY a.severite DESC, a.dateAlerte DESC")
+    List<AlerteDebit> findAlertesActivesOrderBySeverite();
+    
+    /**
+     * Compte le nombre d'alertes actives pour une pompe
+     * @param pompeId - ID de la pompe
+     * @return Nombre d'alertes actives
+     */
+    @Query("SELECT COUNT(a) FROM AlerteDebit a WHERE a.pompeId = :pompeId AND a.statut IN ('ACTIVE', 'SURVEILLEE')")
+    Long countAlertesActivesForPompe(@Param("pompeId") Integer pompeId);
+    
+    /**
+     * Recherche les alertes liées à une mesure de débit spécifique
+     * @param debitMesureId - ID de la mesure de débit
+     * @return Liste des alertes liées à cette mesure
+     */
+    List<AlerteDebit> findByDebitMesureId(Integer debitMesureId);
+    
+    /**
+     * Recherche les alertes de fuite suspectée (débit anormalement élevé)
+     * @return Liste des alertes de fuite
+     */
+    @Query("SELECT a FROM AlerteDebit a WHERE a.typeAnomalie = 'FUITE_SUSPECTEE' AND a.statut = 'ACTIVE'")
+    List<AlerteDebit> findFuitesActives();
+    
+    /**
+     * Calcule la durée moyenne des anomalies par type
+     * Utile pour les statistiques et l'amélioration continue
+     * @param typeAnomalie - Type d'anomalie
+     * @return Durée moyenne en minutes
+     */
+    @Query("SELECT AVG(a.dureeAnomalieMinutes) FROM AlerteDebit a WHERE a.typeAnomalie = :type AND a.dureeAnomalieMinutes IS NOT NULL")
+    Double calculateDureeMoyenneAnomalie(@Param("type") TypeAnomalie typeAnomalie);
+}

@@ -1,0 +1,203 @@
+package com.example.demo.Services;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.example.demo.Entities.AlertePompe;
+import com.example.demo.Entities.AlertePompe.NiveauCriticite;
+import com.example.demo.Entities.AlertePompe.StatutAlerte;
+import com.example.demo.Entities.AlertePompe.TypeDefaillance;
+import com.example.demo.Repositories.AlertePompeRepository;
+
+/**
+ * Service de gestion des alertes de pompe
+ * Gère la création, la surveillance et la résolution des alertes de défaillance
+ */
+@Service
+public class AlertePompeService {
+    
+    @Autowired
+    private AlertePompeRepository alerteRepository;
+    
+    /**
+     * Crée une nouvelle alerte de pompe défaillante
+     * @param pompeId - ID de la pompe
+     * @param pompeReference - Référence de la pompe
+     * @param typeDefaillance - Type de défaillance détectée
+     * @param detailsTechniques - Détails techniques optionnels
+     * @return Alerte créée
+     */
+    public AlertePompe creerAlertePompe(Integer pompeId, String pompeReference, 
+                                        TypeDefaillance typeDefaillance, String detailsTechniques) {
+        
+        // Vérifier si une alerte active existe déjà pour cette pompe
+        Long alertesActives = alerteRepository.countAlertesActivesForPompe(pompeId);
+        if (alertesActives > 0) {
+            throw new RuntimeException("Une alerte active existe déjà pour cette pompe");
+        }
+        
+        // Déterminer la criticité en fonction du type de défaillance
+        NiveauCriticite criticite = determinerCriticite(typeDefaillance);
+        
+        // Générer le message d'alerte
+        String message = genererMessage(pompeReference, typeDefaillance);
+        
+        // Créer l'alerte
+        AlertePompe alerte = new AlertePompe();
+        alerte.setPompeId(pompeId);
+        alerte.setPompeReference(pompeReference);
+        alerte.setTypeDefaillance(typeDefaillance);
+        alerte.setCriticite(criticite);
+        alerte.setDateAlerte(LocalDateTime.now());
+        alerte.setMessage(message);
+        alerte.setDetailsTechniques(detailsTechniques);
+        alerte.setStatut(StatutAlerte.ACTIVE);
+        
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Détermine le niveau de criticité en fonction du type de défaillance
+     * @param typeDefaillance - Type de défaillance
+     * @return Niveau de criticité
+     */
+    private NiveauCriticite determinerCriticite(TypeDefaillance typeDefaillance) {
+        return switch (typeDefaillance) {
+            case PANNE_ELECTRIQUE, ARRET_INOPINÉ -> NiveauCriticite.CRITIQUE;
+            case SURCHAUFFE, FUITE_DETECTEE -> NiveauCriticite.ELEVE;
+            case VIBRATIONS_ANORMALES, DEBIT_INSUFFISANT, CONSOMMATION_EXCESSIVE -> NiveauCriticite.MOYEN;
+            case MAINTENANCE_REQUISE, USURE_MECANIQUE -> NiveauCriticite.FAIBLE;
+        };
+    }
+    
+    /**
+     * Génère un message descriptif pour l'alerte
+     * @param pompeReference - Référence de la pompe
+     * @param typeDefaillance - Type de défaillance
+     * @return Message formaté
+     */
+    private String genererMessage(String pompeReference, TypeDefaillance typeDefaillance) {
+        String baseMessage = "Pompe " + pompeReference + " : ";
+        
+        return baseMessage + switch (typeDefaillance) {
+            case PANNE_ELECTRIQUE -> "Panne électrique détectée - Intervention urgente requise";
+            case SURCHAUFFE -> "Température excessive - Arrêt immédiat recommandé";
+            case VIBRATIONS_ANORMALES -> "Vibrations anormales détectées - Vérification nécessaire";
+            case DEBIT_INSUFFISANT -> "Débit inférieur à la normale - Contrôle requis";
+            case ARRET_INOPINÉ -> "Arrêt inopiné sans cause apparente";
+            case CONSOMMATION_EXCESSIVE -> "Consommation électrique anormalement élevée";
+            case FUITE_DETECTEE -> "Fuite d'eau détectée - Intervention rapide nécessaire";
+            case MAINTENANCE_REQUISE -> "Maintenance préventive requise";
+            case USURE_MECANIQUE -> "Usure des composants mécaniques détectée";
+        };
+    }
+    
+    /**
+     * Met à jour le statut d'une alerte en "EN_COURS" (intervention démarrée)
+     * @param alerteId - ID de l'alerte
+     * @return Alerte mise à jour
+     */
+    public AlertePompe marquerEnCours(Integer alerteId) {
+        AlertePompe alerte = alerteRepository.findById(alerteId)
+                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+        
+        alerte.setStatut(StatutAlerte.EN_COURS);
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Résout une alerte de pompe
+     * Calcule automatiquement le temps d'arrêt
+     * @param alerteId - ID de l'alerte
+     * @param actionsCorrectives - Actions entreprises
+     * @return Alerte résolue
+     */
+    public AlertePompe resoudreAlerte(Integer alerteId, String actionsCorrectives) {
+        AlertePompe alerte = alerteRepository.findById(alerteId)
+                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+        
+        // Calcul du temps d'arrêt en minutes
+        Duration duree = Duration.between(alerte.getDateAlerte(), LocalDateTime.now());
+        Long tempsArret = duree.toMinutes();
+        
+        // Mise à jour de l'alerte
+        alerte.setStatut(StatutAlerte.RESOLUE);
+        alerte.setDateResolution(LocalDateTime.now());
+        alerte.setActionsCorrectives(actionsCorrectives);
+        alerte.setTempsArretMinutes(tempsArret);
+        
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Met une alerte en attente de pièce de rechange
+     * @param alerteId - ID de l'alerte
+     * @return Alerte mise à jour
+     */
+    public AlertePompe marquerEnAttentePiece(Integer alerteId) {
+        AlertePompe alerte = alerteRepository.findById(alerteId)
+                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+        
+        alerte.setStatut(StatutAlerte.EN_ATTENTE_PIECE);
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Récupère toutes les alertes d'une pompe
+     * @param pompeId - ID de la pompe
+     * @return Liste des alertes
+     */
+    public List<AlertePompe> getAlertesByPompe(Integer pompeId) {
+        return alerteRepository.findByPompeId(pompeId);
+    }
+    
+    /**
+     * Récupère les alertes actives triées par criticité
+     * @return Liste des alertes prioritaires
+     */
+    public List<AlertePompe> getAlertesActivesParPriorite() {
+        return alerteRepository.findAlertesActivesOrderByCriticite();
+    }
+    
+    /**
+     * Récupère les alertes par type de défaillance
+     * Utile pour les statistiques
+     * @param typeDefaillance - Type de défaillance
+     * @return Liste des alertes
+     */
+    public List<AlertePompe> getAlertesByType(TypeDefaillance typeDefaillance) {
+        return alerteRepository.findByTypeDefaillance(typeDefaillance);
+    }
+    
+    /**
+     * Calcule le temps d'arrêt total d'une pompe sur une période
+     * @param pompeId - ID de la pompe
+     * @param debut - Date de début
+     * @param fin - Date de fin
+     * @return Temps d'arrêt en minutes
+     */
+    public Long getTempsArretTotal(Integer pompeId, LocalDateTime debut, LocalDateTime fin) {
+        Long tempsArret = alerteRepository.calculateTempsArretTotal(pompeId, debut, fin);
+        return tempsArret != null ? tempsArret : 0L;
+    }
+    
+    /**
+     * Récupère toutes les alertes
+     * @return Liste de toutes les alertes
+     */
+    public List<AlertePompe> getAllAlertes() {
+        return alerteRepository.findAll();
+    }
+    
+    /**
+     * Supprime une alerte
+     * @param alerteId - ID de l'alerte
+     */
+    public void deleteAlerte(Integer alerteId) {
+        alerteRepository.deleteById(alerteId);
+    }
+}

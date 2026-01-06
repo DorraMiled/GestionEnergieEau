@@ -1,0 +1,188 @@
+package com.example.demo.Controllers;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.demo.Entities.AlerteDebit;
+import com.example.demo.Entities.AlerteDebit.TypeAnomalie;
+import com.example.demo.Services.AlerteDebitService;
+
+/**
+ * Controller REST pour la gestion des alertes de débit
+ * Expose les endpoints pour créer, consulter et gérer les alertes d'anomalie de débit
+ */
+@RestController
+@RequestMapping("/alertes/debit")
+public class AlerteDebitController {
+    
+    @Autowired
+    private AlerteDebitService alerteService;
+    
+    /**
+     * Analyse une mesure de débit et crée une alerte si anomalie détectée
+     * POST /alertes/debit/analyser
+     * Body: { "debitMesureId": 1, "debitNormal": 25.0 }
+     * @param body - Données pour l'analyse
+     * @return Alerte créée ou message si débit normal
+     */
+    @PostMapping("/analyser")
+    public ResponseEntity<?> analyserDebit(@RequestBody Map<String, Object> body) {
+        try {
+            Integer debitMesureId = (Integer) body.get("debitMesureId");
+            Double debitNormal = ((Number) body.get("debitNormal")).doubleValue();
+            
+            AlerteDebit alerte = alerteService.analyserEtCreerAlerte(debitMesureId, debitNormal);
+            if (alerte != null) {
+                return ResponseEntity.ok(alerte);
+            } else {
+                return ResponseEntity.ok(Map.of("message", "Débit normal, aucune anomalie détectée"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Récupère toutes les alertes d'une pompe
+     * GET /alertes/debit/by-pompe/{pompeId}
+     * @param pompeId - ID de la pompe
+     * @return Liste des alertes de débit de la pompe
+     */
+    @GetMapping("/by-pompe/{pompeId}")
+    public ResponseEntity<List<AlerteDebit>> getAlertesByPompe(@PathVariable Integer pompeId) {
+        return ResponseEntity.ok(alerteService.getAlertesByPompe(pompeId));
+    }
+    
+    /**
+     * Récupère les alertes actives triées par sévérité
+     * GET /alertes/debit/actives/priorite
+     * Utile pour prioriser les interventions
+     * @return Liste des alertes triées par sévérité
+     */
+    @GetMapping("/actives/priorite")
+    public ResponseEntity<List<AlerteDebit>> getAlertesActivesParPriorite() {
+        return ResponseEntity.ok(alerteService.getAlertesActivesParPriorite());
+    }
+    
+    /**
+     * Récupère les alertes de fuite actives
+     * GET /alertes/debit/fuites
+     * Endpoint spécial pour les fuites suspectées (haute priorité)
+     * @return Liste des fuites actives
+     */
+    @GetMapping("/fuites")
+    public ResponseEntity<List<AlerteDebit>> getFuitesActives() {
+        return ResponseEntity.ok(alerteService.getFuitesActives());
+    }
+    
+    /**
+     * Résout une alerte de débit
+     * PUT /alertes/debit/resoudre/{alerteId}
+     * Body: { "actionCorrective": "..." }
+     * @param alerteId - ID de l'alerte
+     * @param body - Action corrective entreprise
+     * @return Alerte résolue avec durée de l'anomalie calculée
+     */
+    @PutMapping("/resoudre/{alerteId}")
+    public ResponseEntity<?> resoudreAlerte(@PathVariable Integer alerteId, 
+                                           @RequestBody Map<String, String> body) {
+        try {
+            String actionCorrective = body.get("actionCorrective");
+            AlerteDebit alerte = alerteService.resoudreAlerte(alerteId, actionCorrective);
+            return ResponseEntity.ok(alerte);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Ignore une alerte (variation acceptable)
+     * PUT /alertes/debit/ignorer/{alerteId}
+     * @param alerteId - ID de l'alerte
+     * @return Alerte ignorée
+     */
+    @PutMapping("/ignorer/{alerteId}")
+    public ResponseEntity<?> ignorerAlerte(@PathVariable Integer alerteId) {
+        try {
+            AlerteDebit alerte = alerteService.ignorerAlerte(alerteId);
+            return ResponseEntity.ok(alerte);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Marque une alerte en analyse
+     * PUT /alertes/debit/en-analyse/{alerteId}
+     * @param alerteId - ID de l'alerte
+     * @return Alerte mise à jour
+     */
+    @PutMapping("/en-analyse/{alerteId}")
+    public ResponseEntity<?> marquerEnAnalyse(@PathVariable Integer alerteId) {
+        try {
+            AlerteDebit alerte = alerteService.marquerEnAnalyse(alerteId);
+            return ResponseEntity.ok(alerte);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Calcule la durée moyenne des anomalies par type
+     * GET /alertes/debit/statistiques/duree-moyenne
+     * @param type - Type d'anomalie (DEBIT_TROP_FAIBLE, DEBIT_TROP_ELEVE, etc.)
+     * @return Durée moyenne en minutes et heures
+     */
+    @GetMapping("/statistiques/duree-moyenne")
+    public ResponseEntity<Map<String, Object>> getDureeMoyenneAnomalie(@RequestParam String type) {
+        try {
+            TypeAnomalie typeAnomalie = TypeAnomalie.valueOf(type);
+            Double dureeMinutes = alerteService.getDureeMoyenneAnomalie(typeAnomalie);
+            return ResponseEntity.ok(Map.of(
+                    "typeAnomalie", type,
+                    "dureeMoyenneMinutes", dureeMinutes,
+                    "dureeMoyenneHeures", dureeMinutes / 60.0
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Récupère toutes les alertes
+     * GET /alertes/debit/all
+     * @return Liste de toutes les alertes
+     */
+    @GetMapping("/all")
+    public ResponseEntity<List<AlerteDebit>> getAllAlertes() {
+        return ResponseEntity.ok(alerteService.getAllAlertes());
+    }
+    
+    /**
+     * Supprime une alerte
+     * DELETE /alertes/debit/{alerteId}
+     * @param alerteId - ID de l'alerte à supprimer
+     * @return Message de confirmation
+     */
+    @DeleteMapping("/{alerteId}")
+    public ResponseEntity<Map<String, String>> deleteAlerte(@PathVariable Integer alerteId) {
+        try {
+            alerteService.deleteAlerte(alerteId);
+            return ResponseEntity.ok(Map.of("message", "Alerte supprimée avec succès"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+}

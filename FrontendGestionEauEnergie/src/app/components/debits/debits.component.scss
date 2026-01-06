@@ -4,9 +4,13 @@
 
 .header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
+  width: 100%;
+}
+
+.spacer {
+  flex: 1;
 }
 
 .page-title {
@@ -17,6 +21,11 @@
   font-weight: 500;
   margin: 0;
   color: #00acc1;
+}
+
+.header button {
+  margin-left: auto;
+}
 
   mat-icon {
     font-size: 32px;

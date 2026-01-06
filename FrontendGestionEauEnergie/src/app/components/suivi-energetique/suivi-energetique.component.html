@@ -1,0 +1,122 @@
+<div class="suivi-energetique-container">
+  <div class="header">
+    <h1>📊 Suivi Énergétique Détaillé</h1>
+    
+  </div>
+
+  <!-- Dashboard rapide -->
+  <div class="dashboard-cards" *ngIf="dashboardStats">
+    <div class="card card-today">
+      <h3>Aujourd'hui</h3>
+      <p class="value">{{ formaterNombre(dashboardStats.aujourdhui.energieTotale) }} kWh</p>
+      <p class="label">{{ dashboardStats.aujourdhui.nombreMesures }} mesures</p>
+    </div>
+    <div class="card card-week">
+      <h3>Cette semaine</h3>
+      <p class="value">{{ formaterNombre(dashboardStats.derniereSemaine.energieTotale) }} kWh</p>
+      <p class="label">Moyenne: {{ formaterNombre(dashboardStats.derniereSemaine.energieMoyenne) }} kWh</p>
+    </div>
+    <div class="card card-month">
+      <h3>Ce mois</h3>
+      <p class="value">{{ formaterNombre(dashboardStats.dernierMois.energieTotale) }} kWh</p>
+      <p class="label">{{ formaterNombre(dashboardStats.dernierMois.dureeTotale) }} heures</p>
+    </div>
+    <div class="card card-total">
+      <h3>Total</h3>
+      <p class="value">{{ formaterNombre(dashboardStats.total.energieTotale) }} kWh</p>
+      <p class="label">{{ dashboardStats.nombrePompes }} pompes actives</p>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filters">
+    <div class="filter-group">
+      <label>Période:</label>
+      <select [(ngModel)]="periodeSelectionnee" (change)="onPeriodeChange()">
+        <option value="jour">Aujourd'hui</option>
+        <option value="semaine">Cette semaine</option>
+        <option value="mois">Ce mois</option>
+      </select>
+    </div>
+    
+    <div class="filter-group">
+      <label>Pompe:</label>
+      <select [(ngModel)]="pompeSelectionnee" (change)="onPompeChange()">
+        <option [ngValue]="undefined">Toutes les pompes</option>
+        <option *ngFor="let pompe of pompes" [ngValue]="pompe.id">
+          {{ pompe.reference }} ({{ pompe.puissance }}W)
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Statistiques détaillées -->
+  <div class="statistiques-section" *ngIf="statistiques">
+    <h2>📈 Statistiques de la période</h2>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <label>Énergie totale</label>
+        <span class="stat-value">{{ formaterNombre(statistiques.energieTotale) }} kWh</span>
+      </div>
+      <div class="stat-item">
+        <label>Moyenne</label>
+        <span class="stat-value">{{ formaterNombre(statistiques.energieMoyenne) }} kWh</span>
+      </div>
+      <div class="stat-item">
+        <label>Minimum</label>
+        <span class="stat-value">{{ formaterNombre(statistiques.energieMin) }} kWh</span>
+      </div>
+      <div class="stat-item">
+        <label>Maximum</label>
+        <span class="stat-value">{{ formaterNombre(statistiques.energieMax) }} kWh</span>
+      </div>
+      <div class="stat-item">
+        <label>Nombre de mesures</label>
+        <span class="stat-value">{{ statistiques.nombreMesures }}</span>
+      </div>
+      <div class="stat-item">
+        <label>Durée totale</label>
+        <span class="stat-value">{{ formaterNombre(statistiques.dureeTotale) }} h</span>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- Historique -->
+  <div class="historique-section">
+    <h2>📜 Historique des consommations</h2>
+    <div class="historique-list" *ngIf="historique.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Pompe</th>
+            <th>Énergie (kWh)</th>
+            <th>Durée (min)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of historique">
+            <td>{{ formaterDate(item.DateMesure || item.dateMesure) }}</td>
+            <td>{{ item.pompe?.reference || 'N/A' }}</td>
+            <td>{{ formaterNombre(item.EnergieUtilisee || item.energieUtilisee) }}</td>
+            <td>{{ formaterDureeMinutes(item.duree) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p *ngIf="historique.length === 0" class="no-data">Aucune donnée disponible</p>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-overlay">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error-message">
+    ⚠️ {{ error }}
+  </div>
+</div>

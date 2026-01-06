@@ -109,7 +109,7 @@
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let reservoir">
-              <button mat-icon-button color="primary" matTooltip="Voir détails">
+              <button mat-icon-button color="primary" matTooltip="Voir détails" (click)="onView(reservoir)">
                 <mat-icon>visibility</mat-icon>
               </button>
               <button mat-icon-button color="accent" matTooltip="Modifier" (click)="onEdit(reservoir)">

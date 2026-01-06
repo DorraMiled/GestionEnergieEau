@@ -5,11 +5,12 @@ import { ReservoirService } from '../../services/reservoir.service';
 import { PompeService } from '../../services/pompe.service';
 import { ConsommationService } from '../../services/consommation.service';
 import { DebitMesureService } from '../../services/debit-mesure.service';
+import { SuiviEnergetiqueComponent } from '../suivi-energetique/suivi-energetique.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, MaterialModule],
+  imports: [CommonModule, MaterialModule,SuiviEnergetiqueComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
 })

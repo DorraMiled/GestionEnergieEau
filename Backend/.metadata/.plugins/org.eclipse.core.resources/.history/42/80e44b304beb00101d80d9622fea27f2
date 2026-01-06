@@ -1,0 +1,163 @@
+package com.example.demo.Controllers;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.demo.Entities.AlerteReservoir;
+import com.example.demo.Services.AlerteReservoirService;
+
+/**
+ * Controller REST pour la gestion des alertes de réservoir
+ * Expose les endpoints pour créer, consulter et gérer les alertes de niveau d'eau
+ */
+@RestController
+@RequestMapping("/alertes/reservoir")
+public class AlerteReservoirController {
+    
+    @Autowired
+    private AlerteReservoirService alerteService;
+    
+    /**
+     * Vérifie un réservoir et crée une alerte si nécessaire
+     * POST /alertes/reservoir/verifier/{reservoirId}
+     * @param reservoirId - ID du réservoir à vérifier
+     * @return Alerte créée ou message si niveau OK
+     */
+    @PostMapping("/verifier/{reservoirId}")
+    public ResponseEntity<?> verifierReservoir(@PathVariable Integer reservoirId) {
+        try {
+            AlerteReservoir alerte = alerteService.verifierEtCreerAlerte(reservoirId);
+            if (alerte != null) {
+                return ResponseEntity.ok(alerte);
+            } else {
+                return ResponseEntity.ok(Map.of("message", "Niveau de réservoir normal, aucune alerte nécessaire"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Récupère toutes les alertes d'un réservoir
+     * GET /alertes/reservoir/by-reservoir/{reservoirId}
+     * @param reservoirId - ID du réservoir
+     * @return Liste des alertes du réservoir
+     */
+    @GetMapping("/by-reservoir/{reservoirId}")
+    public ResponseEntity<List<AlerteReservoir>> getAlertesByReservoir(@PathVariable Integer reservoirId) {
+        return ResponseEntity.ok(alerteService.getAlertesByReservoir(reservoirId));
+    }
+    
+    /**
+     * Récupère toutes les alertes actives
+     * GET /alertes/reservoir/actives
+     * @return Liste des alertes actives
+     */
+    @GetMapping("/actives")
+    public ResponseEntity<List<AlerteReservoir>> getAlertesActives() {
+        return ResponseEntity.ok(alerteService.getAlertesActives());
+    }
+    
+    /**
+     * Récupère les alertes actives triées par priorité (sévérité)
+     * GET /alertes/reservoir/actives/priorite
+     * Utile pour le dashboard et la gestion des interventions
+     * @return Liste des alertes triées par criticité
+     */
+    @GetMapping("/actives/priorite")
+    public ResponseEntity<List<AlerteReservoir>> getAlertesActivesParPriorite() {
+        return ResponseEntity.ok(alerteService.getAlertesActivesParPriorite());
+    }
+    
+    /**
+     * Récupère les alertes d'une période
+     * GET /alertes/reservoir/periode
+     * @param debut - Date de début (format ISO: 2024-01-01T00:00:00)
+     * @param fin - Date de fin
+     * @return Liste des alertes de la période
+     */
+    @GetMapping("/periode")
+    public ResponseEntity<List<AlerteReservoir>> getAlertesPeriode(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime debut,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin) {
+        return ResponseEntity.ok(alerteService.getAlertesPeriode(debut, fin));
+    }
+    
+    /**
+     * Résout une alerte (marque comme traitée)
+     * PUT /alertes/reservoir/resoudre/{alerteId}
+     * @param alerteId - ID de l'alerte
+     * @param body - Corps de la requête contenant le commentaire
+     * @return Alerte mise à jour
+     */
+    @PutMapping("/resoudre/{alerteId}")
+    public ResponseEntity<?> resoudreAlerte(@PathVariable Integer alerteId, 
+                                           @RequestBody Map<String, String> body) {
+        try {
+            String commentaire = body.get("commentaire");
+            AlerteReservoir alerte = alerteService.resoudreAlerte(alerteId, commentaire);
+            return ResponseEntity.ok(alerte);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Ignore une alerte
+     * PUT /alertes/reservoir/ignorer/{alerteId}
+     * @param alerteId - ID de l'alerte
+     * @param body - Corps de la requête contenant la raison
+     * @return Alerte mise à jour
+     */
+    @PutMapping("/ignorer/{alerteId}")
+    public ResponseEntity<?> ignorerAlerte(@PathVariable Integer alerteId, 
+                                          @RequestBody Map<String, String> body) {
+        try {
+            String raison = body.get("raison");
+            AlerteReservoir alerte = alerteService.ignorerAlerte(alerteId, raison);
+            return ResponseEntity.ok(alerte);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Récupère toutes les alertes
+     * GET /alertes/reservoir/all
+     * @return Liste de toutes les alertes
+     */
+    @GetMapping("/all")
+    public ResponseEntity<List<AlerteReservoir>> getAllAlertes() {
+        return ResponseEntity.ok(alerteService.getAllAlertes());
+    }
+    
+    /**
+     * Supprime une alerte
+     * DELETE /alertes/reservoir/{alerteId}
+     * @param alerteId - ID de l'alerte à supprimer
+     * @return Message de confirmation
+     */
+    @DeleteMapping("/{alerteId}")
+    public ResponseEntity<Map<String, String>> deleteAlerte(@PathVariable Integer alerteId) {
+        try {
+            alerteService.deleteAlerte(alerteId);
+            return ResponseEntity.ok(Map.of("message", "Alerte supprimée avec succès"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erreur", e.getMessage()));
+        }
+    }
+}

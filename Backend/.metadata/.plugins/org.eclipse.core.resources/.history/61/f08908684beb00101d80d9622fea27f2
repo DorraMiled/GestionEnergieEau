@@ -1,0 +1,78 @@
+package com.example.demo.Entities;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+/**
+ * Entité AlerteReservoir
+ * Représente une alerte concernant le niveau d'un réservoir
+ * Déclenchée lorsque le niveau d'eau est trop bas ou critique
+ */
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AlerteReservoir {
+	 @Id
+	    @GeneratedValue(strategy = GenerationType.IDENTITY)
+	    private Integer id;
+	    
+	    /**
+	     * Réservoir concerné par l'alerte
+	     *  plusieurs alertes peuvent concerner le même réservoir
+	     */
+	    @ManyToOne
+	    @JoinColumn(name = "reservoir_id", nullable = false)
+	    private Reservoir reservoir;
+	    
+	    /**
+	     * Niveau de sévérité de l'alerte
+	     * BAS : niveau sous le seuil de vigilance (ex: 30%)
+	     * CRITIQUE : niveau dangereusement bas (ex: 10%)
+	     * VIDE : réservoir vide ou quasi-vide (ex: 5%)
+	     */
+	    @Enumerated(EnumType.STRING)
+	    private NiveauSeverite severite;
+	  
+	    private Double volumeActuel;
+	   
+	    private Double tauxRemplissage;
+	    
+	    private LocalDateTime dateAlerte;
+	    
+	    private String message;
+	    
+	    /**
+	     * Statut de l'alerte
+	     * ACTIVE : alerte non traitée
+	     * TRAITEE : alerte résolue ou prise en compte
+	     * IGNOREE : alerte ignorée volontairement
+	     */
+	    @Enumerated(EnumType.STRING)
+	    private StatutAlerte statut;
+	 
+	    private LocalDateTime dateResolution;
+	 
+	    private String commentaireResolution;
+	    
+	    public enum NiveauSeverite {
+	        BAS,        // Niveau bas mais acceptable
+	        CRITIQUE,   // Niveau critique nécessitant une action
+	        VIDE        // Réservoir vide ou quasi-vide
+	    }
+	 
+	    public enum StatutAlerte {
+	        ACTIVE,     // Alerte active
+	        TRAITEE,    // Alerte traitée
+	        IGNOREE     // Alerte ignorée
+	    }
+}

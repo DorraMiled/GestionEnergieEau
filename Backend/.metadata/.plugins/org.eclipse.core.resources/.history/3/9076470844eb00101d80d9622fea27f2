@@ -1,0 +1,9 @@
+package com.example.demo.DTO;
+
+
+public class TendanceEnergieDTO {
+	private String periode; // date ou période
+    private Double energieConsommee;
+    private Long nombreMesures;
+    private Double dureeTotale;
+}

@@ -6,67 +6,66 @@
   </div>
 
   <div *ngIf="!loading" class="stats-grid">
-    <mat-card class="stat-card water-card">
-      <mat-card-content>
-        <div class="stat-icon">
+    <div class="modern-stat-card water-gradient">
+      <div class="card-background">
+        <mat-icon class="background-icon">water</mat-icon>
+      </div>
+      <div class="card-content">
+        <div class="icon-wrapper">
           <mat-icon>water</mat-icon>
         </div>
-        <div class="stat-details">
+        <div class="stat-info">
           <h2 class="stat-value">{{ stats.totalReservoirs }}</h2>
           <p class="stat-label">Réservoirs</p>
         </div>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </div>
 
-    <mat-card class="stat-card pump-card">
-      <mat-card-content>
-        <div class="stat-icon">
+    <div class="modern-stat-card pump-gradient">
+      <div class="card-background">
+        <mat-icon class="background-icon">settings_input_component</mat-icon>
+      </div>
+      <div class="card-content">
+        <div class="icon-wrapper">
           <mat-icon>settings_input_component</mat-icon>
         </div>
-        <div class="stat-details">
+        <div class="stat-info">
           <h2 class="stat-value">{{ stats.totalPompes }}</h2>
           <p class="stat-label">Pompes</p>
         </div>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </div>
 
-    <mat-card class="stat-card flow-card">
-      <mat-card-content>
-        <div class="stat-icon">
+    <div class="modern-stat-card flow-gradient">
+      <div class="card-background">
+        <mat-icon class="background-icon">speed</mat-icon>
+      </div>
+      <div class="card-content">
+        <div class="icon-wrapper">
           <mat-icon>speed</mat-icon>
         </div>
-        <div class="stat-details">
+        <div class="stat-info">
           <h2 class="stat-value">{{ stats.totalDebits }}</h2>
           <p class="stat-label">Mesures de débit</p>
         </div>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </div>
 
-    <mat-card class="stat-card energy-card">
-      <mat-card-content>
-        <div class="stat-icon">
+    <div class="modern-stat-card energy-gradient">
+      <div class="card-background">
+        <mat-icon class="background-icon">bolt</mat-icon>
+      </div>
+      <div class="card-content">
+        <div class="icon-wrapper">
           <mat-icon>bolt</mat-icon>
         </div>
-        <div class="stat-details">
+        <div class="stat-info">
           <h2 class="stat-value">{{ stats.totalConsommations }}</h2>
           <p class="stat-label">Consommations</p>
         </div>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </div>
   </div>
-
-  <div class="info-section">
-    <mat-card class="info-card">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>info</mat-icon>
-          Bienvenue
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>Système de gestion intégré pour le monitoring de l'eau et de l'énergie.</p>
-        <p>Utilisez le menu latéral pour naviguer entre les différentes sections.</p>
-      </mat-card-content>
-    </mat-card>
-  </div>
+<app-suivi-energetique></app-suivi-energetique>
+  
 </div>

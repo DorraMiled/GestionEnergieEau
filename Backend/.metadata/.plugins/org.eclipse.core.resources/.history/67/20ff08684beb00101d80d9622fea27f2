@@ -1,0 +1,85 @@
+package com.example.demo.Entities;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Entité AlertePompe
+ * Représente une alerte concernant le dysfonctionnement d'une pompe
+ * Déclenchée lorsqu'une anomalie est détectée sur une pompe
+ */
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AlertePompe {
+	
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+  
+    private Integer pompeId;
+   
+    private String pompeReference;
+   
+    @Enumerated(EnumType.STRING)
+    private TypeDefaillance typeDefaillance;
+    
+    
+    @Enumerated(EnumType.STRING)
+    private NiveauCriticite criticite;
+    
+    private LocalDateTime dateAlerte;
+         
+    private String message; //Message descriptif de la défaillance"Pompe hors service : panne électrique détectée"
+
+    private String detailsTechniques;
+
+    @Enumerated(EnumType.STRING)
+    private StatutAlerte statut;
+
+    private LocalDateTime dateResolution;
+    
+    private String actionsCorrectives;
+    
+   
+    private Long tempsArretMinutes;
+    
+   
+    public enum TypeDefaillance {
+        PANNE_ELECTRIQUE,           // Problème d'alimentation électrique
+        SURCHAUFFE,                 // Température excessive
+        VIBRATIONS_ANORMALES,       // Vibrations inhabituelles
+        DEBIT_INSUFFISANT,          // Débit plus bas que prévu
+        ARRET_INOPINÉ,             // Arrêt sans raison apparente
+        CONSOMMATION_EXCESSIVE,     // Consommation électrique anormale
+        FUITE_DETECTEE,            // Fuite d'eau détectée
+        MAINTENANCE_REQUISE,        // Maintenance préventive nécessaire
+        USURE_MECANIQUE            // Usure des composants mécaniques
+    }
+    
+   
+    public enum NiveauCriticite {
+        FAIBLE,     // Surveillance requise
+        MOYEN,      // Intervention planifiée
+        ELEVE,      // Intervention rapide nécessaire
+        CRITIQUE    // Intervention immédiate requise
+    }
+    
+   
+    public enum StatutAlerte {
+        ACTIVE,             // Alerte active, pompe défaillante
+        EN_COURS,          // Intervention en cours
+        RESOLUE,           // Problème résolu
+        EN_ATTENTE_PIECE,  // En attente de pièce de rechange
+        PLANIFIEE          // Maintenance planifiée
+    }
+}

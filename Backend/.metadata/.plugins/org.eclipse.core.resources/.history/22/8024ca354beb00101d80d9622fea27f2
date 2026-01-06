@@ -1,0 +1,107 @@
+package com.example.demo.Entities;
+
+import jakarta.persistence.Entity;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+
+/**
+ * Entité AlerteDebit
+ * Représente une alerte concernant un débit anormal
+ * Déclenchée lorsque le débit mesuré sort des valeurs normales
+ */
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AlerteDebit {
+	
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+    
+    /**
+     * Mesure de débit qui a déclenché l'alerte
+     * plusieurs alertes peuvent être liées à la même mesure
+     */
+    @ManyToOne
+    @JoinColumn(name = "debit_mesure_id", nullable = false)
+    private DebitMesure debitMesure;
+    
+    private Integer pompeId;
+    
+ 
+    @Enumerated(EnumType.STRING)
+    private TypeAnomalie typeAnomalie;
+    
+ 
+    private Double debitMesure_value;
+    
+ 
+    private Double debitNormal;
+    
+    /**
+     * Écart en pourcentage par rapport au débit normal
+     * Positif si débit trop élevé, négatif si trop faible
+     */
+    private Double ecartPourcentage;
+    
+
+    private String unite;
+    
+   
+    private LocalDateTime dateAlerte;
+    
+    /**
+     * Message descriptif de l'anomalie
+     * Ex: "Débit trop faible : 15 L/min au lieu de 25 L/min attendus"
+     */
+    private String message;
+    
+    @Enumerated(EnumType.STRING)
+    private NiveauSeverite severite;
+
+    private String causeProbable;
+ 
+    @Enumerated(EnumType.STRING)
+    private StatutAlerte statut;
+ 
+    private LocalDateTime dateResolution;
+ 
+    private String actionCorrective;
+  
+    private Long dureeAnomalieMinutes;
+  
+    public enum TypeAnomalie {
+        DEBIT_TROP_FAIBLE,      // Débit inférieur à la normale
+        DEBIT_TROP_ELEVE,       // Débit supérieur à la normale
+        DEBIT_INSTABLE,         // Variations importantes du débit
+        DEBIT_NUL,              // Absence de débit (pompe en panne)
+        DEBIT_IRREGULIER,       // Fluctuations anormales
+        FUITE_SUSPECTEE         // Débit anormalement élevé suggérant une fuite
+    }
+   
+    public enum NiveauSeverite {
+        LEGER,      // Écart < 10% - Surveillance
+        MODERE,     // Écart 10-25% - Attention requise
+        IMPORTANT,  // Écart 25-50% - Action nécessaire
+        CRITIQUE    // Écart > 50% - Intervention urgente
+    }
+
+    public enum StatutAlerte {
+        ACTIVE,         // Anomalie en cours
+        SURVEILLEE,     // Sous surveillance
+        RESOLUE,        // Anomalie corrigée
+        IGNOREE,        // Ignorée (variation acceptable)
+        EN_ANALYSE      // En cours d'analyse
+    }
+}

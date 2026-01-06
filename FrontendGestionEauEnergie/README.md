@@ -155,6 +155,3 @@ Pour contribuer au projet :
 3. Tester localement
 4. Créer une pull request
 
-## 📄 Licence
-
-Ce projet est développé pour le système de gestion d'eau et d'énergie.

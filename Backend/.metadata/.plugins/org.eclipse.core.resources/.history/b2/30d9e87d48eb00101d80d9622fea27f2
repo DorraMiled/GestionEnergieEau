@@ -1,0 +1,151 @@
+package com.example.demo.Entities;
+
+import jakarta.persistence.Entity;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+
+/**
+ * Entité AlerteDebit
+ * Représente une alerte concernant un débit anormal
+ * Déclenchée lorsque le débit mesuré sort des valeurs normales
+ */
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AlerteDebit {
+	 /**
+     * Identifiant unique de l'alerte
+     */
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+    
+    /**
+     * Mesure de débit qui a déclenché l'alerte
+     * Relation ManyToOne : plusieurs alertes peuvent être liées à la même mesure
+     */
+    @ManyToOne
+    @JoinColumn(name = "debit_mesure_id", nullable = false)
+    private DebitMesure debitMesure;
+    
+    /**
+     * ID de la pompe concernée (même si dans DebitMesure)
+     * Pour faciliter les requêtes et les recherches
+     */
+    private Integer pompeId;
+    
+    /**
+     * Type d'anomalie détectée
+     */
+    @Enumerated(EnumType.STRING)
+    private TypeAnomalie typeAnomalie;
+    
+    /**
+     * Débit mesuré au moment de l'alerte (en m³/h ou L/min selon l'unité)
+     */
+    private Double debitMesure_value;
+    
+    /**
+     * Débit normal attendu pour cette pompe
+     */
+    private Double debitNormal;
+    
+    /**
+     * Écart en pourcentage par rapport au débit normal
+     * Positif si débit trop élevé, négatif si trop faible
+     */
+    private Double ecartPourcentage;
+    
+    /**
+     * Unité de mesure du débit
+     */
+    private String unite;
+    
+    /**
+     * Date et heure de détection de l'anomalie
+     */
+    private LocalDateTime dateAlerte;
+    
+    /**
+     * Message descriptif de l'anomalie
+     * Ex: "Débit trop faible : 15 L/min au lieu de 25 L/min attendus"
+     */
+    private String message;
+    
+    /**
+     * Niveau de sévérité de l'anomalie
+     */
+    @Enumerated(EnumType.STRING)
+    private NiveauSeverite severite;
+    
+    /**
+     * Cause probable de l'anomalie (si identifiée)
+     */
+    private String causeProbable;
+    
+    /**
+     * Statut de l'alerte
+     */
+    @Enumerated(EnumType.STRING)
+    private StatutAlerte statut;
+    
+    /**
+     * Date de résolution de l'alerte
+     */
+    private LocalDateTime dateResolution;
+    
+    /**
+     * Action corrective entreprise
+     */
+    private String actionCorrective;
+    
+    /**
+     * Durée de l'anomalie (en minutes)
+     * Calculée entre la date d'alerte et la date de résolution
+     */
+    private Long dureeAnomalieMinutes;
+    
+    /**
+     * Énumération des types d'anomalie de débit
+     */
+    public enum TypeAnomalie {
+        DEBIT_TROP_FAIBLE,      // Débit inférieur à la normale
+        DEBIT_TROP_ELEVE,       // Débit supérieur à la normale
+        DEBIT_INSTABLE,         // Variations importantes du débit
+        DEBIT_NUL,              // Absence de débit (pompe en panne)
+        DEBIT_IRREGULIER,       // Fluctuations anormales
+        FUITE_SUSPECTEE         // Débit anormalement élevé suggérant une fuite
+    }
+    
+    /**
+     * Énumération des niveaux de sévérité
+     */
+    public enum NiveauSeverite {
+        LEGER,      // Écart < 10% - Surveillance
+        MODERE,     // Écart 10-25% - Attention requise
+        IMPORTANT,  // Écart 25-50% - Action nécessaire
+        CRITIQUE    // Écart > 50% - Intervention urgente
+    }
+    
+    /**
+     * Énumération des statuts d'alerte
+     */
+    public enum StatutAlerte {
+        ACTIVE,         // Anomalie en cours
+        SURVEILLEE,     // Sous surveillance
+        RESOLUE,        // Anomalie corrigée
+        IGNOREE,        // Ignorée (variation acceptable)
+        EN_ANALYSE      // En cours d'analyse
+    }
+}

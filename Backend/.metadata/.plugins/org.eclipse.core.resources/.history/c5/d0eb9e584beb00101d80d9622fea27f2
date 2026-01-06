@@ -1,0 +1,73 @@
+package com.example.demo.Repositories;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.example.demo.Entities.AlerteReservoir;
+import com.example.demo.Entities.AlerteReservoir.NiveauSeverite;
+import com.example.demo.Entities.AlerteReservoir.StatutAlerte;
+
+/**
+ * Repository pour la gestion des alertes de réservoir
+ * Fournit les méthodes de persistance et de recherche pour AlerteReservoir
+ */
+public interface AlerteReservoirRepository extends JpaRepository<AlerteReservoir, Integer> {
+	/**
+     * Recherche toutes les alertes d'un réservoir spécifique
+     * @param reservoirId - ID du réservoir
+     * @return Liste des alertes du réservoir
+     */
+    List<AlerteReservoir> findByReservoirId(Integer reservoirId);
+    
+    /**
+     * Recherche les alertes par statut
+     * @param statut - Statut recherché (ACTIVE, TRAITEE, IGNOREE)
+     * @return Liste des alertes avec ce statut
+     */
+    List<AlerteReservoir> findByStatut(StatutAlerte statut);
+    
+    /**
+     * Recherche les alertes actives d'un réservoir
+     * Utile pour vérifier si un réservoir a déjà une alerte en cours
+     * @param reservoirId - ID du réservoir
+     * @param statut - Statut (généralement ACTIVE)
+     * @return Liste des alertes actives du réservoir
+     */
+    List<AlerteReservoir> findByReservoirIdAndStatut(Integer reservoirId, StatutAlerte statut);
+    
+    /**
+     * Recherche les alertes par niveau de sévérité
+     * @param severite - Niveau de sévérité (BAS, CRITIQUE, VIDE)
+     * @return Liste des alertes avec cette sévérité
+     */
+    List<AlerteReservoir> findBySeverite(NiveauSeverite severite);
+    
+    /**
+     * Recherche les alertes dans une période donnée
+     * @param debut - Date de début
+     * @param fin - Date de fin
+     * @return Liste des alertes dans cette période
+     */
+    @Query("SELECT a FROM AlerteReservoir a WHERE a.dateAlerte BETWEEN :debut AND :fin")
+    List<AlerteReservoir> findByPeriode(@Param("debut") LocalDateTime debut, @Param("fin") LocalDateTime fin);
+    
+    /**
+     * Recherche les alertes actives triées par sévérité décroissante
+     * Permet de prioriser les interventions (VIDE > CRITIQUE > BAS)
+     * @return Liste des alertes actives triées par criticité
+     */
+    @Query("SELECT a FROM AlerteReservoir a WHERE a.statut = 'ACTIVE' ORDER BY a.severite DESC, a.dateAlerte DESC")
+    List<AlerteReservoir> findAlertesActivesOrderBySeverite();
+    
+    /**
+     * Compte le nombre d'alertes actives pour un réservoir
+     * @param reservoirId - ID du réservoir
+     * @return Nombre d'alertes actives
+     */
+    @Query("SELECT COUNT(a) FROM AlerteReservoir a WHERE a.reservoir.id = :reservoirId AND a.statut = 'ACTIVE'")
+    Long countAlertesActivesForReservoir(@Param("reservoirId") Integer reservoirId);
+}

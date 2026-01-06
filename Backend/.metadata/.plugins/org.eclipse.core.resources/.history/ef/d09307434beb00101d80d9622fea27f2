@@ -1,0 +1,289 @@
+package com.example.demo.Services;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.example.demo.Entities.AlerteDebit;
+import com.example.demo.Entities.AlerteDebit.NiveauSeverite;
+import com.example.demo.Entities.AlerteDebit.StatutAlerte;
+import com.example.demo.Entities.AlerteDebit.TypeAnomalie;
+import com.example.demo.Entities.DebitMesure;
+import com.example.demo.Repositories.AlerteDebitRepository;
+import com.example.demo.Repositories.DebitMesureRepository;
+
+/**
+ * Service de gestion des alertes de débit
+ * Gère la détection et la gestion des anomalies de débit
+ */
+@Service
+
+public class AlerteDebitService {
+	 @Autowired
+	    private AlerteDebitRepository alerteRepository;
+	    
+	    @Autowired
+	    private DebitMesureRepository debitMesureRepository;
+	    
+	    /**
+	     * Seuils de tolérance pour les anomalies de débit (en pourcentage)
+	     */
+	    private static final double SEUIL_LEGER = 10.0;      // ±10% - Surveillance
+	    private static final double SEUIL_MODERE = 25.0;     // ±25% - Attention
+	    private static final double SEUIL_IMPORTANT = 50.0;  // ±50% - Action nécessaire
+	    // Au-delà de 50% = CRITIQUE
+	    
+	    /**
+	     * Analyse une mesure de débit et crée une alerte si anomalie détectée
+	     * @param debitMesureId - ID de la mesure de débit
+	     * @param debitNormal - Débit normal attendu pour cette pompe
+	     * @return Alerte créée ou null si débit normal
+	     */
+	    public AlerteDebit analyserEtCreerAlerte(Integer debitMesureId, Double debitNormal) {
+	        // Récupération de la mesure de débit
+	        DebitMesure mesure = debitMesureRepository.findById(debitMesureId)
+	                .orElseThrow(() -> new RuntimeException("Mesure de débit non trouvée"));
+	        
+	        Double debitMesure = mesure.getDebit();
+	        
+	        // Calcul de l'écart en pourcentage
+	        double ecartPourcentage = ((debitMesure - debitNormal) / debitNormal) * 100;
+	        double ecartAbsolu = Math.abs(ecartPourcentage);
+	        
+	        // Déterminer si une anomalie existe
+	        TypeAnomalie typeAnomalie = null;
+	        NiveauSeverite severite = null;
+	        
+	        // Cas 1 : Débit nul (pompe arrêtée ou en panne)
+	        if (debitMesure == 0.0) {
+	            typeAnomalie = TypeAnomalie.DEBIT_NUL;
+	            severite = NiveauSeverite.CRITIQUE;
+	        }
+	        // Cas 2 : Débit trop faible
+	        else if (ecartPourcentage < 0) {
+	            typeAnomalie = TypeAnomalie.DEBIT_TROP_FAIBLE;
+	            severite = determinerSeverite(ecartAbsolu);
+	        }
+	        // Cas 3 : Débit trop élevé (possible fuite)
+	        else if (ecartPourcentage > SEUIL_LEGER) {
+	            if (ecartAbsolu > SEUIL_IMPORTANT) {
+	                typeAnomalie = TypeAnomalie.FUITE_SUSPECTEE;
+	                severite = NiveauSeverite.CRITIQUE;
+	            } else {
+	                typeAnomalie = TypeAnomalie.DEBIT_TROP_ELEVE;
+	                severite = determinerSeverite(ecartAbsolu);
+	            }
+	        }
+	        
+	        // Si pas d'anomalie, retourner null
+	        if (typeAnomalie == null) {
+	            return null;
+	        }
+	        
+	        // Vérifier si une alerte active existe déjà
+	        Long alertesActives = alerteRepository.countAlertesActivesForPompe(mesure.getPompeId());
+	        if (alertesActives > 0) {
+	            // Alerte déjà existante
+	            return null;
+	        }
+	        
+	        // Générer le message
+	        String message = genererMessage(typeAnomalie, debitMesure, debitNormal, ecartPourcentage, mesure.getUnite());
+	        
+	        // Déterminer la cause probable
+	        String causeProbable = determinerCauseProbable(typeAnomalie, ecartAbsolu);
+	        
+	        // Créer l'alerte
+	        AlerteDebit alerte = new AlerteDebit();
+	        alerte.setDebitMesure(mesure);
+	        alerte.setPompeId(mesure.getPompeId());
+	        alerte.setTypeAnomalie(typeAnomalie);
+	        alerte.setDebitMesure_value(debitMesure);
+	        alerte.setDebitNormal(debitNormal);
+	        alerte.setEcartPourcentage(ecartPourcentage);
+	        alerte.setUnite(mesure.getUnite());
+	        alerte.setDateAlerte(LocalDateTime.now());
+	        alerte.setMessage(message);
+	        alerte.setSeverite(severite);
+	        alerte.setCauseProbable(causeProbable);
+	        alerte.setStatut(severite == NiveauSeverite.LEGER ? StatutAlerte.SURVEILLEE : StatutAlerte.ACTIVE);
+	        
+	        return alerteRepository.save(alerte);
+	    }
+	    
+	    /**
+	     * Détermine le niveau de sévérité en fonction de l'écart
+	     * @param ecartAbsolu - Écart absolu en pourcentage
+	     * @return Niveau de sévérité
+	     */
+	    private NiveauSeverite determinerSeverite(double ecartAbsolu) {
+	        if (ecartAbsolu > SEUIL_IMPORTANT) {
+	            return NiveauSeverite.CRITIQUE;
+	        } else if (ecartAbsolu > SEUIL_MODERE) {
+	            return NiveauSeverite.IMPORTANT;
+	        } else if (ecartAbsolu > SEUIL_LEGER) {
+	            return NiveauSeverite.MODERE;
+	        } else {
+	            return NiveauSeverite.LEGER;
+	        }
+	    }
+	    
+	    /**
+	     * Génère un message descriptif pour l'alerte
+	     * @param typeAnomalie - Type d'anomalie
+	     * @param debitMesure - Débit mesuré
+	     * @param debitNormal - Débit normal attendu
+	     * @param ecartPourcentage - Écart en pourcentage
+	     * @param unite - Unité de mesure
+	     * @return Message formaté
+	     */
+	    private String genererMessage(TypeAnomalie typeAnomalie, Double debitMesure, 
+	                                  Double debitNormal, Double ecartPourcentage, String unite) {
+	        return switch (typeAnomalie) {
+	            case DEBIT_NUL -> 
+	                "ALERTE CRITIQUE : Absence de débit détectée. Pompe probablement arrêtée.";
+	            case DEBIT_TROP_FAIBLE -> 
+	                String.format("Débit insuffisant : %.2f %s mesuré au lieu de %.2f %s attendus (%.1f%% en dessous)",
+	                        debitMesure, unite, debitNormal, unite, Math.abs(ecartPourcentage));
+	            case DEBIT_TROP_ELEVE -> 
+	                String.format("Débit excessif : %.2f %s mesuré au lieu de %.2f %s attendus (%.1f%% au-dessus)",
+	                        debitMesure, unite, debitNormal, unite, ecartPourcentage);
+	            case FUITE_SUSPECTEE -> 
+	                String.format("FUITE SUSPECTÉE : Débit anormalement élevé (%.2f %s, soit %.1f%% au-dessus de la normale)",
+	                        debitMesure, unite, ecartPourcentage);
+	            case DEBIT_INSTABLE -> 
+	                "Débit instable détecté : variations importantes observées";
+	            case DEBIT_IRREGULIER -> 
+	                "Débit irrégulier : fluctuations anormales du débit";
+	        };
+	    }
+	    
+	    /**
+	     * Détermine la cause probable de l'anomalie
+	     * @param typeAnomalie - Type d'anomalie
+	     * @param ecartAbsolu - Écart absolu
+	     * @return Cause probable
+	     */
+	    private String determinerCauseProbable(TypeAnomalie typeAnomalie, double ecartAbsolu) {
+	        return switch (typeAnomalie) {
+	            case DEBIT_NUL -> 
+	                "Panne de pompe, coupure électrique ou vanne fermée";
+	            case DEBIT_TROP_FAIBLE -> 
+	                ecartAbsolu > 50 ? "Obstruction partielle, usure de pompe ou problème mécanique" 
+	                                 : "Vanne partiellement fermée ou variation normale";
+	            case DEBIT_TROP_ELEVE -> 
+	                "Vanne mal réglée ou surpression dans le circuit";
+	            case FUITE_SUSPECTEE -> 
+	                "Fuite importante dans le circuit de distribution";
+	            case DEBIT_INSTABLE -> 
+	                "Problème de régulation ou d'alimentation électrique";
+	            case DEBIT_IRREGULIER -> 
+	                "Cavitation, air dans le circuit ou défaut mécanique";
+	        };
+	    }
+	    
+	    /**
+	     * Résout une alerte de débit
+	     * @param alerteId - ID de l'alerte
+	     * @param actionCorrective - Action entreprise
+	     * @return Alerte résolue
+	     */
+	    public AlerteDebit resoudreAlerte(Integer alerteId, String actionCorrective) {
+	        AlerteDebit alerte = alerteRepository.findById(alerteId)
+	                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+	        
+	        // Calcul de la durée de l'anomalie
+	        Duration duree = Duration.between(alerte.getDateAlerte(), LocalDateTime.now());
+	        Long dureeMinutes = duree.toMinutes();
+	        
+	        // Mise à jour de l'alerte
+	        alerte.setStatut(StatutAlerte.RESOLUE);
+	        alerte.setDateResolution(LocalDateTime.now());
+	        alerte.setActionCorrective(actionCorrective);
+	        alerte.setDureeAnomalieMinutes(dureeMinutes);
+	        
+	        return alerteRepository.save(alerte);
+	    }
+	    
+	    /**
+	     * Ignore une alerte (variation acceptable)
+	     * @param alerteId - ID de l'alerte
+	     * @return Alerte ignorée
+	     */
+	    public AlerteDebit ignorerAlerte(Integer alerteId) {
+	        AlerteDebit alerte = alerteRepository.findById(alerteId)
+	                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+	        
+	        alerte.setStatut(StatutAlerte.IGNOREE);
+	        alerte.setDateResolution(LocalDateTime.now());
+	        alerte.setActionCorrective("Variation considérée comme acceptable");
+	        
+	        return alerteRepository.save(alerte);
+	    }
+	    
+	    /**
+	     * Met une alerte en analyse
+	     * @param alerteId - ID de l'alerte
+	     * @return Alerte mise à jour
+	     */
+	    public AlerteDebit marquerEnAnalyse(Integer alerteId) {
+	        AlerteDebit alerte = alerteRepository.findById(alerteId)
+	                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+	        
+	        alerte.setStatut(StatutAlerte.EN_ANALYSE);
+	        return alerteRepository.save(alerte);
+	    }
+	    
+	    /**
+	     * Récupère les alertes actives de fuite
+	     * @return Liste des fuites actives
+	     */
+	    public List<AlerteDebit> getFuitesActives() {
+	        return alerteRepository.findFuitesActives();
+	    }
+	    
+	    /**
+	     * Récupère les alertes actives triées par sévérité
+	     * @return Liste des alertes prioritaires
+	     */
+	    public List<AlerteDebit> getAlertesActivesParPriorite() {
+	        return alerteRepository.findAlertesActivesOrderBySeverite();
+	    }
+	    
+	    /**
+	     * Récupère toutes les alertes d'une pompe
+	     * @param pompeId - ID de la pompe
+	     * @return Liste des alertes
+	     */
+	    public List<AlerteDebit> getAlertesByPompe(Integer pompeId) {
+	        return alerteRepository.findByPompeId(pompeId);
+	    }
+	    
+	    /**
+	     * Calcule la durée moyenne des anomalies par type
+	     * @param typeAnomalie - Type d'anomalie
+	     * @return Durée moyenne en minutes
+	     */
+	    public Double getDureeMoyenneAnomalie(TypeAnomalie typeAnomalie) {
+	        Double duree = alerteRepository.calculateDureeMoyenneAnomalie(typeAnomalie);
+	        return duree != null ? duree : 0.0;
+	    }
+	    
+	    /**
+	     * Récupère toutes les alertes
+	     * @return Liste de toutes les alertes
+	     */
+	    public List<AlerteDebit> getAllAlertes() {
+	        return alerteRepository.findAll();
+	    }
+	    
+	    /**
+	     * Supprime une alerte
+	     * @param alerteId - ID de l'alerte
+	     */
+	    public void deleteAlerte(Integer alerteId) {
+	        alerteRepository.deleteById(alerteId);
+	    }
+}

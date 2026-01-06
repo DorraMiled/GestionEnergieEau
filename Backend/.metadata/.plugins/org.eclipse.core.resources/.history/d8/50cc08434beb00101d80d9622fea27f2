@@ -1,0 +1,180 @@
+package com.example.demo.Services;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.example.demo.Entities.AlerteReservoir;
+import com.example.demo.Entities.AlerteReservoir.NiveauSeverite;
+import com.example.demo.Entities.AlerteReservoir.StatutAlerte;
+import com.example.demo.Entities.Reservoir;
+import com.example.demo.Repositories.AlerteReservoirRepository;
+import com.example.demo.Repositories.ReservoiRepository;
+
+/**
+ * Service de gestion des alertes de réservoir
+ * Gère la création, la surveillance et la résolution des alertes de niveau d'eau
+ */
+@Service
+public class AlerteReservoirService {
+    
+    @Autowired
+    private AlerteReservoirRepository alerteRepository;
+    
+    @Autowired
+    private ReservoiRepository reservoirRepository;
+    
+    /**
+     * Seuils de déclenchement des alertes (en pourcentage)
+     */
+    private static final double SEUIL_BAS = 30.0;       // 30% - Alerte niveau bas
+    private static final double SEUIL_CRITIQUE = 15.0;   // 15% - Alerte critique
+    private static final double SEUIL_VIDE = 5.0;        // 5% - Alerte vide
+    
+    /**
+     * Vérifie le niveau d'un réservoir et crée une alerte si nécessaire
+     * Méthode appelée après chaque mise à jour du volume du réservoir
+     * @param reservoirId - ID du réservoir à vérifier
+     * @return Alerte créée ou null si niveau OK
+     */
+    public AlerteReservoir verifierEtCreerAlerte(Integer reservoirId) {
+        // Récupération du réservoir
+        Reservoir reservoir = reservoirRepository.findById(reservoirId)
+                .orElseThrow(() -> new RuntimeException("Réservoir non trouvé"));
+        
+        // Calcul du taux de remplissage
+        double tauxRemplissage = (reservoir.getVolumeActuel() / reservoir.getCapaciteTotale()) * 100;
+        
+        // Vérifier si une alerte active existe déjà
+        Long alertesActives = alerteRepository.countAlertesActivesForReservoir(reservoirId);
+        if (alertesActives > 0) {
+            // Alerte déjà existante, on ne crée pas de doublon
+            return null;
+        }
+        
+        // Déterminer le niveau de sévérité
+        NiveauSeverite severite = null;
+        String message = null;
+        
+        if (tauxRemplissage <= SEUIL_VIDE) {
+            severite = NiveauSeverite.VIDE;
+            message = String.format("ALERTE CRITIQUE : Réservoir %s quasi-vide (%.1f%% de capacité). Remplissage urgent requis!",
+                    reservoir.getReference(), tauxRemplissage);
+        } else if (tauxRemplissage <= SEUIL_CRITIQUE) {
+            severite = NiveauSeverite.CRITIQUE;
+            message = String.format("ALERTE : Réservoir %s à niveau critique (%.1f%%). Intervention nécessaire.",
+                    reservoir.getReference(), tauxRemplissage);
+        } else if (tauxRemplissage <= SEUIL_BAS) {
+            severite = NiveauSeverite.BAS;
+            message = String.format("Attention : Réservoir %s à niveau bas (%.1f%%). Surveillance requise.",
+                    reservoir.getReference(), tauxRemplissage);
+        }
+        
+        // Si aucune alerte nécessaire, retourner null
+        if (severite == null) {
+            return null;
+        }
+        
+        // Création de l'alerte
+        AlerteReservoir alerte = new AlerteReservoir();
+        alerte.setReservoir(reservoir);
+        alerte.setSeverite(severite);
+        alerte.setVolumeActuel(reservoir.getVolumeActuel());
+        alerte.setTauxRemplissage(tauxRemplissage);
+        alerte.setDateAlerte(LocalDateTime.now());
+        alerte.setMessage(message);
+        alerte.setStatut(StatutAlerte.ACTIVE);
+        
+        // Sauvegarde de l'alerte
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Récupère toutes les alertes d'un réservoir
+     * @param reservoirId - ID du réservoir
+     * @return Liste des alertes
+     */
+    public List<AlerteReservoir> getAlertesByReservoir(Integer reservoirId) {
+        return alerteRepository.findByReservoirId(reservoirId);
+    }
+    
+    /**
+     * Récupère toutes les alertes actives
+     * @return Liste des alertes actives
+     */
+    public List<AlerteReservoir> getAlertesActives() {
+        return alerteRepository.findByStatut(StatutAlerte.ACTIVE);
+    }
+    
+    /**
+     * Récupère les alertes actives triées par sévérité (priorité)
+     * Utilisé pour le dashboard et la priorisation des interventions
+     * @return Liste des alertes triées
+     */
+    public List<AlerteReservoir> getAlertesActivesParPriorite() {
+        return alerteRepository.findAlertesActivesOrderBySeverite();
+    }
+    
+    /**
+     * Résout une alerte (marque comme traitée)
+     * @param alerteId - ID de l'alerte
+     * @param commentaire - Commentaire de résolution
+     * @return Alerte mise à jour
+     */
+    public AlerteReservoir resoudreAlerte(Integer alerteId, String commentaire) {
+        AlerteReservoir alerte = alerteRepository.findById(alerteId)
+                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+        
+        // Mise à jour du statut
+        alerte.setStatut(StatutAlerte.TRAITEE);
+        alerte.setDateResolution(LocalDateTime.now());
+        alerte.setCommentaireResolution(commentaire);
+        
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Ignore une alerte (marque comme ignorée)
+     * @param alerteId - ID de l'alerte
+     * @param raison - Raison de l'ignorance
+     * @return Alerte mise à jour
+     */
+    public AlerteReservoir ignorerAlerte(Integer alerteId, String raison) {
+        AlerteReservoir alerte = alerteRepository.findById(alerteId)
+                .orElseThrow(() -> new RuntimeException("Alerte non trouvée"));
+        
+        alerte.setStatut(StatutAlerte.IGNOREE);
+        alerte.setDateResolution(LocalDateTime.now());
+        alerte.setCommentaireResolution("Ignorée : " + raison);
+        
+        return alerteRepository.save(alerte);
+    }
+    
+    /**
+     * Récupère les alertes d'une période
+     * @param debut - Date de début
+     * @param fin - Date de fin
+     * @return Liste des alertes
+     */
+    public List<AlerteReservoir> getAlertesPeriode(LocalDateTime debut, LocalDateTime fin) {
+        return alerteRepository.findByPeriode(debut, fin);
+    }
+    
+    /**
+     * Récupère toutes les alertes
+     * @return Liste de toutes les alertes
+     */
+    public List<AlerteReservoir> getAllAlertes() {
+        return alerteRepository.findAll();
+    }
+    
+    /**
+     * Supprime une alerte
+     * @param alerteId - ID de l'alerte
+     */
+    public void deleteAlerte(Integer alerteId) {
+        alerteRepository.deleteById(alerteId);
+    }
+}
