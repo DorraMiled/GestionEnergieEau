@@ -277,41 +277,55 @@ GestionEauEnergie/
 │   │   └── @EnableConfigServer
 │   │
 │   └── gateway/            # Passerelle API 🚪
+│       ├── Dockerfile                 # Build Docker du gateway
 │       └── Routes configuration (Eau, Énergie)
 │
-└── FrontendGestionEauEnergie/  # Application Angular
-    ├── src/app/
-    │   ├── components/
-    │   │   ├── dashboard/           # Tableau de bord avec cartes animées
-    │   │   ├── reservoirs/          # Gestion réservoirs + Dialog moderne
-    │   │   ├── pompes/              # Gestion pompes + Dialog électrique
-    │   │   ├── debits/              # Mesures de débit
-    │   │   ├── consommations/       # Consommations électriques
-    │   │   ├── suivi-energetique/   # Suivi énergétique détaillé
-    │   │   ├── alertes/             # Système d'alertes
-    │   │   ├── navbar/              # Navigation principale
-    │   │   └── sidebar/             # Menu latéral
-    │   │
-    │   ├── services/                # Services HTTP
-    │   │   ├── reservoir.service.ts
-    │   │   ├── pompe.service.ts
-    │   │   ├── debit-mesure.service.ts
-    │   │   ├── consommation.service.ts
-    │   │   ├── suivi-energetique.service.ts
-    │   │   └── alerte.service.ts
-    │   │
-    │   ├── models/                  # Interfaces TypeScript
-    │   └── shared/                  # Module Material partagé
-    │
-    ├── proxy.conf.json              # Configuration proxy
-    └── angular.json
+├── FrontendGestionEauEnergie/  # Application Angular
+│   ├── src/app/
+│   │   ├── components/
+│   │   │   ├── dashboard/           # Tableau de bord avec cartes animées
+│   │   │   ├── reservoirs/          # Gestion réservoirs + Dialog moderne
+│   │   │   ├── pompes/              # Gestion pompes + Dialog électrique
+│   │   │   ├── debits/              # Mesures de débit
+│   │   │   ├── consommations/       # Consommations électriques
+│   │   │   ├── suivi-energetique/   # Suivi énergétique détaillé
+│   │   │   ├── alertes/             # Système d'alertes
+│   │   │   ├── navbar/              # Navigation principale
+│   │   │   └── sidebar/             # Menu latéral
+│   │   │
+│   │   ├── services/                # Services HTTP
+│   │   │   ├── reservoir.service.ts
+│   │   │   ├── pompe.service.ts
+│   │   │   ├── debit-mesure.service.ts
+│   │   │   ├── consommation.service.ts
+│   │   │   ├── suivi-energetique.service.ts
+│   │   │   └── alerte.service.ts
+│   │   │
+│   │   ├── models/                  # Interfaces TypeScript
+│   │   └── shared/                  # Module Material partagé
+│   │
+│   ├── Dockerfile                   # Build multi-stage (Node + Nginx)
+│   ├── nginx.conf                   # Configuration Nginx avec proxy API
+│   ├── proxy.conf.json              # Configuration proxy développement
+│   ├── angular.json                 # Configuration Angular
+│   └── package.json
+│
+└── K8S/                             # Configuration Kubernetes
+    ├── mysql.yaml                   # Base de données MySQL
+    ├── deployment-configserver.yaml # Config Server
+    ├── deployment-eureka.yaml       # Eureka Server
+    ├── deployment-gateway.yaml      # API Gateway
+    ├── deployment-eau.yaml          # Microservice Eau
+    ├── deployment-energie.yaml      # Microservice Énergie
+    ├── deployment-frontend.yaml     # Frontend Angular (Nginx)
+    └── README.md                    # Documentation Kubernetes
 ```
 
 ---
 
 ## 🚀 Lancement du projet
 
-### Backend
+### 📦 Option 1 : Déploiement Local (Sans Docker)
 
 1. **Démarrer les services dans l'ordre** :
 ```bash
@@ -335,11 +349,221 @@ cd Backend/gateway
 mvn spring-boot:run
 ```
 
+---
 
-# Accès interface :
+### 🐳 Option 2 : Déploiement avec Docker
+
+#### Étape 1 : Build des fichiers JAR
+
+Builder chaque microservice avec Maven
+
+
+#### Étape 2 : Créer les images Docker
+```powershell
+# Build des images Docker depuis la racine du projet
+docker build -t mseureka:latest .\Backend\mseureka
+docker build -t configserver:latest .\Backend\configserver
+docker build -t gateway:latest .\Backend\gateway
+docker build -t mseau:latest .\Backend\mseau
+docker build -t msenergie:latest .\Backend\msenergie
+
+# Vérifier les images créées
+docker images
 ```
 
-### Frontend
+#### Étape 3 : Créer un réseau Docker
+```bash
+docker network create microservices-network
+```
+
+#### Étape 4 : Lancer les containers
+```powershell
+# 1. MySQL Database
+docker run -d --name mysql-db --network microservices-network `
+  -e MYSQL_ROOT_PASSWORD=root `
+  -e MYSQL_DATABASE=eaudb `
+  -p 3306:3306 mysql:8.0
+
+# 2. Eureka Server
+docker run -d --name eureka-server --network microservices-network `
+  -p 8080:8080 mseureka:latest
+
+# 3. Config Server
+docker run -d --name config-server --network microservices-network `
+  -p 8099:8099 `
+  -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8080/eureka/ `
+  configserver:latest
+
+# 4. Microservices
+docker run -d --name ms-eau --network microservices-network `
+  -p 8026:8026 `
+  -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8080/eureka/ `
+  mseau:latest
+
+docker run -d --name ms-energie --network microservices-network `
+  -p 8025:8025 `
+  -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8080/eureka/ `
+  msenergie:latest
+
+# 5. API Gateway
+docker run -d --name api-gateway --network microservices-network `
+  -p 9095:9095 `
+  -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8080/eureka/ `
+  gateway:latest
+
+# 6. Frontend Angular (avec Nginx)
+docker run -d --name frontend-angular --network microservices-network `
+  -p 80:80 `
+  frontend-eau-energie:latest
+```
+
+#### Étape 5 : Vérifier les containers
+```bash
+docker ps
+```
+
+**Accès aux services** :
+- Frontend : http://localhost:80
+- Gateway : http://localhost:9095
+- Eureka : http://localhost:8080
+
+---
+
+### ☸️ Option 3 : Déploiement sur Kubernetes (Production)
+
+#### Étape 1 : Préparer les images pour GitLab Registry
+
+```powershell
+# Se connecter au GitLab Container Registry
+docker login registry.gitlab.com
+
+# Tagger les images Backend avec le nom du registry GitLab
+docker tag mseureka:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/mseureka:latest
+docker tag configserver:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/configserver:latest
+docker tag gateway:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/gateway:latest
+docker tag mseau:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/mseau:latest
+docker tag msenergie:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/msenergie:latest
+
+# Tagger l'image Frontend
+docker tag frontend-eau-energie:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/frontend:latest
+
+# Push des images Backend vers GitLab
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/mseureka:latest
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/configserver:latest
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/gateway:latest
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/mseau:latest
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/msenergie:latest
+
+# Push de l'image Frontend vers GitLab
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/frontend:latest
+```
+
+#### Étape 2 : Créer le namespace Kubernetes
+
+```bash
+kubectl create namespace microservices-sb
+```
+
+#### Étape 3 : Déployer sur Kubernetes (ordre recommandé)
+
+```powershell
+# 1. Déployer MySQL
+kubectl apply -f K8S/mysql.yaml
+kubectl wait --for=condition=ready pod -l app=mysql-db -n microservices --timeout=120s
+
+# 2. Déployer Config Server
+kubectl apply -f K8S/deployment-configserver.yaml
+kubectl wait --for=condition=ready pod -l app=config-server -n microservices --timeout=120s
+
+# 3. Déployer Eureka Server
+kubectl apply -f K8S/deployment-eureka.yaml
+kubectl wait --for=condition=ready pod -l app=eureka-server -n microservices --timeout=120s
+
+# 4. Déployer les microservices métiers
+kubectl apply -f K8S/deployment-eau.yaml
+kubectl apply -f K8S/deployment-energie.yaml
+
+# 5. Déployer API Gateway
+kubectl apply -f K8S/deployment-gateway.yaml
+```
+
+#### Étape 4 : Vérifier le déploiement Kubernetes
+
+```bash
+# Voir tous les pods
+kubectl get pods -n microservices-sb
+
+# Voir tous les services avec leurs ports
+kubectl get svc -n microservices-sb
+
+# Voir les logs d'un service
+kubectl logs -f deployment/api-gateway -n microservices-sb
+```
+
+#### Étape 4 : Déployer le Frontend Angular sur Kubernetes
+
+```powershell
+# 1. Builder l'image Docker du frontend (multi-stage build avec Nginx)
+cd FrontendGestionEauEnergie
+docker build -t frontend-eau-energie:latest .
+
+# 2. Tagger l'image pour GitLab Registry
+docker tag frontend-eau-energie:latest registry.gitlab.com/dorramiled/gestioneauenergiemssb/frontend:latest
+
+# 3. Pousser l'image vers GitLab
+docker push registry.gitlab.com/dorramiled/gestioneauenergiemssb/frontend:latest
+
+# 4. Déployer le frontend sur Kubernetes
+cd ..
+kubectl apply -f K8S/deployment-frontend.yaml
+
+# 5. Vérifier le déploiement
+kubectl get pods -n microservices-sb | Select-String frontend
+kubectl get svc -n microservices-sb | Select-String frontend
+```
+
+**Notes importantes sur le Frontend** :
+- Image optimisée : 83MB (Node.js build + Nginx Alpine)
+- 2 replicas pour haute disponibilité
+- Nginx intègre un proxy inverse qui redirige `/water/*` et `/energy/*` vers `api-gateway.microservices-sb.svc.cluster.local:9095`
+- Configuration dans `FrontendGestionEauEnergie/nginx.conf`
+
+#### Étape 5 : Vérifier le déploiement complet
+
+```bash
+# Voir tous les pods
+kubectl get pods -n microservices-sb
+
+# Voir tous les services avec leurs ports
+kubectl get svc -n microservices-sb
+
+# Voir tous les déploiements
+kubectl get all -n microservices-sb
+
+# Voir les logs du frontend
+kubectl logs -f deployment/frontend-eau-energie -n microservices-sb
+```
+
+#### Accès aux services Kubernetes via NodePort
+
+| Service | URL | Description |
+|---------|-----|-------------|
+| **Frontend Angular** | `http://localhost:30100` | Interface utilisateur principale |
+| **Eureka Server** | `http://localhost:30088` | Dashboard de découverte des services |
+| **API Gateway** | `http://localhost:30099` | Point d'entrée API unique |
+| **MS Eau** | `http://localhost:30066` | API Gestion de l'eau (accès direct) |
+| **MS Energie** | `http://localhost:30055` | API Gestion de l'énergie (accès direct) |
+
+**Architecture de communication** :
+```
+Utilisateur → Frontend (30100) → Nginx Proxy → API Gateway (30099) → Microservices
+```
+
+---
+
+### 💻 Frontend (Développement Local)
+
+Pour développer localement sans Kubernetes :
 
 ```bash
 cd FrontendGestionEauEnergie
@@ -347,6 +571,19 @@ npm install
 npm start
 # Application disponible sur http://localhost:4200
 ```
+
+**Configuration du proxy local** (`proxy.conf.json`) :
+```json
+{
+  "/water/*": { "target": "http://localhost:30099" },
+  "/energy/*": { "target": "http://localhost:30099" }
+}
+```
+
+**Note** : Adapter le `target` selon votre environnement :
+- Développement local : `http://localhost:9095`
+- Docker : `http://localhost:9095`
+- Kubernetes : `http://localhost:30099`
 
 ---
 

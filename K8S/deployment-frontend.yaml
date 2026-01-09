@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-eau-energie
+  namespace: microservices-sb
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend-eau-energie
+  template:
+    metadata:
+      labels:
+        app: frontend-eau-energie
+    spec:
+      #imagePullSecrets:
+       # - name: gitlab-registry-secret
+      containers:
+        - name: frontend-eau-energie
+          image: registry.gitlab.com/dorramiled/gestioneauenergiemssb/frontend:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-eau-energie
+  namespace: microservices-sb
+spec:
+  selector:
+    app: frontend-eau-energie
+  type: NodePort
+  ports:
+    - port: 80          # port interne du service
+      targetPort: 80    # port dans le container
+      nodePort: 30100   # port accessible depuis ta machine (externe)
