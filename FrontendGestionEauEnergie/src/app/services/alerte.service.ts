@@ -11,7 +11,7 @@ export interface Alerte {
 
 @Injectable({ providedIn: 'root' })
 export class AlerteService {
-  private apiUrl = 'http://localhost:9095/water/alertes/all'; // Via Gateway
+  private apiUrl = 'http://localhost:30099/water/alertes/all'; // Via Gateway
 
   constructor(private http: HttpClient) {}
 

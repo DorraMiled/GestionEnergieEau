@@ -40,7 +40,7 @@ export interface DashboardStats {
   providedIn: 'root'
 })
 export class SuiviEnergiqueService {
-  private apiUrl = 'http://localhost:9095/energy/consommations/consommation';
+  private apiUrl = 'http://localhost:30099/energy/consommations/consommation';
 
   constructor(private http: HttpClient) { }
 

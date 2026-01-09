@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-eau
+  namespace: microservices-sb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-eau
+  template:
+    metadata:
+      labels:
+        app: ms-eau
+    spec:
+      #imagePullSecrets:
+       # - name: gitlab-registry-secret
+      containers:
+        - name: ms-eau
+          image: registry.gitlab.com/dorramiled/gestioneauenergiemssb/mseau:latest
+          ports:
+            - containerPort: 8026
+
+---
+apiVersion: v1
+kind: Service
+metadata: 
+  name: ms-eau
+  namespace: microservices-sb
+spec:
+  selector:
+    app: ms-eau
+  type: NodePort
+  ports:
+    - port: 8026          # port interne du service
+      targetPort: 8026    # port dans le container
+      nodePort: 30066    # port accessible depuis ta machine (externe)

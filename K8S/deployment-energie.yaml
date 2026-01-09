@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-energie
+  namespace: microservices-sb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-energie
+  template:
+    metadata:
+      labels:
+        app: ms-energie
+    spec:
+      #imagePullSecrets:
+       # - name: gitlab-registry-secret
+      containers:
+        - name: ms-energie
+          image: registry.gitlab.com/dorramiled/gestioneauenergiemssb/msenergie:latest
+          ports:
+            - containerPort: 8025
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-energie
+  namespace: microservices-sb
+spec:
+  selector:
+    app: ms-energie
+  type: NodePort
+  ports:
+    - port: 8025          # port interne du service
+      targetPort: 8025    # port dans le container
+      nodePort: 30055    # port accessible depuis ta machine (externe)
