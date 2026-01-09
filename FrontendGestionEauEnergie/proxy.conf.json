@@ -1,12 +1,12 @@
 {
   "/water/*": {
-    "target": "http://localhost:30096",
+    "target": "http://localhost:30099",
     "secure": false,
     "logLevel": "debug",
     "changeOrigin": true
   },
   "/energy/*": {
-    "target": "http://localhost:30096",
+    "target": "http://localhost:30099",
     "secure": false,
     "logLevel": "debug",
     "changeOrigin": true
